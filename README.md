@@ -2,10 +2,10 @@
 
 Frontend statis (HTML/CSS/JS murni) untuk GitHub Pages. Backend: Google Apps Script (REST API).
 
-- `index.html`: panel admin (`/`) dan portal wali kelas (`/?s=KODE`)
+- `index.html`: panel admin (`/`) dan halaman penandaan lewat link (`/?s=KODE`)
 - `js/config.js`: **satu-satunya** yang perlu diisi, yaitu URL Web App `/exec`
 - `js/inti.js`: klien API, cache, dan alat tampilan
-- `js/wali.js`: halaman wali kelas
+- `js/wali.js`: halaman penandaan (siapa pun yang punya link)
 - `js/admin.js`: panel fotografer
 
 Panduan lengkap ada di `PANDUAN-INSTALASI.md`.

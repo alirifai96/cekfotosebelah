@@ -1,6 +1,6 @@
 # Panduan Instalasi — Cek Foto Sebelah v1.0.0
 
-Aplikasi untuk fotografer sekolah: wali kelas menandai nama siswa pada foto yang tersimpan di Google Drive, lalu fotografer mendapat rekap di Google Sheets dan nama file foto diganti otomatis.
+Aplikasi untuk fotografer sekolah: guru atau siapa pun yang mengenal siswa menandai nama siswa pada foto yang tersimpan di Google Drive, lalu fotografer mendapat rekap di Google Sheets dan nama file foto diganti otomatis.
 
 Aplikasi terdiri dari dua bagian:
 
@@ -72,7 +72,7 @@ Yang dibuat otomatis oleh `setupAppEnvironment`:
 Alamat aplikasi akan berbentuk `https://USERNAME.github.io/cek-foto-sebelah/`.
 
 - **Panel admin**: buka alamat itu, lalu masuk dengan username `admin` dan password dari langkah A5.
-- **Link wali kelas**: dibuat otomatis per sesi, bentuknya `https://USERNAME.github.io/cek-foto-sebelah/?s=KODE`.
+- **Link penandaan**: dibuat otomatis per sesi, bentuknya `https://USERNAME.github.io/cek-foto-sebelah/?s=KODE`.
 
 Setiap kali ada perubahan berkas frontend, jalankan `git add .` → `git commit -m "…"` → `git push`.
 
@@ -86,13 +86,13 @@ Setiap kali ada perubahan berkas frontend, jalankan `git add .` → `git commit 
 4. **Sesi Foto → Sesi Baru.**
    - Unggah semua foto satu sekolah ke satu folder Drive.
    - Tempel link folder, lalu klik **Cek Folder** → **Simpan & Buat Link**.
-5. **Salin Link** di halaman detail sesi, lalu kirim ke grup WhatsApp wali kelas.
+5. **Salin Link** di halaman detail sesi, lalu bagikan, misalnya ke grup WhatsApp guru.
 
 ## D. Alur sehari-hari
 
 | Siapa | Langkah |
 |---|---|
-| Wali kelas (HP) | Buka link → pilih kelas & tulis nama → lihat satu foto besar → pilih nama siswa → **Simpan**. Foto siswa kelas lain yang ia kenali bisa ikut ditandai lewat tombol **Semua kelas** di atas daftar nama. Foto yang tidak dikenali cukup di-**Lewati**. Foto yang sudah ditandai hilang otomatis dari layar wali kelas lain. Menu **⋮** berisi *Tanda Saya* (ubah/batalkan tanda sendiri) dan *Belum Ada Foto*. |
+| Penanda (HP, siapa pun yang punya link) | Buka link → langsung tampil satu foto besar → ketik/pilih nama siswa dari **semua kelas** (satu daftar abjad, tiap nama berketerangan kelas) → **Simpan**. Tidak perlu login, memilih kelas, atau mengisi nama. Foto yang tidak dikenali cukup di-**Lewati**. Foto yang sudah ditandai hilang otomatis dari layar orang lain. Menu **⋮** berisi *Tanda Saya* (ubah/batalkan tanda dari HP ini) dan *Belum Ada Foto*. |
 | Fotografer | **Detail Sesi**: pantau progres per kelas. **Periksa Foto**: perbaiki tanda dan tandai foto *Dilewati Semua*. **Ganti Nama File**: file Drive menjadi `{Kelas}_{Nama}_{NISN}.jpg`, dan foto kedua milik siswa yang sama diberi akhiran `_2`. **Rekap → Buka di Google Sheets**: tabel lengkap di tab `Rekap`. |
 
 Catatan pemakaian:
@@ -117,7 +117,7 @@ Spreadsheet sumber harus milik akun Google yang sama agar ID file foto tetap ter
 
 - **Rahasia** (hash password admin, kunci sesi, ID spreadsheet) disimpan di **Script Properties** (Apps Script → ⚙ Setelan proyek → Properti skrip), bukan di kode, Sheets, atau GitHub. Satu-satunya isi `js/config.js` adalah URL `/exec`, yang bukan rahasia.
 - **Password admin** disimpan sebagai hash + salt. Lima kali salah berturut-turut mengunci login selama 15 menit. Mengganti password mengeluarkan semua perangkat lain.
-- **Link wali kelas** memakai kode acak 24 karakter dan berlaku sampai tanggal yang Anda tentukan. Wali kelas menerima nama + NISN lengkap siswa kelasnya, serta nama, kelas, dan 4 digit akhir NISN siswa kelas lain (untuk fitur Semua kelas).
+- **Link penandaan** memakai kode acak 24 karakter dan berlaku sampai tanggal yang Anda tentukan. Siapa pun yang memegang link bisa melihat foto dan daftar nama siswa (nama, kelas, 4 digit akhir NISN) lalu menandai, tanpa login dan tanpa dicatat namanya. Tanda tercatat sebagai *Lewat link*. Bila link tersebar ke orang yang salah, klik **Buat Link Baru**.
 - Jangan menambah editor proyek Apps Script sembarangan: siapa pun yang bisa mengedit proyek bisa melihat Script Properties.
 
 ## G. Kecepatan

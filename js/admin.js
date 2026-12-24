@@ -167,10 +167,10 @@
             return '<div class="kartu stat"><span class="lingkar">' + ikon(x[0], 'b') + '</span><div><b>' + x[1] + '</b><span>' + x[2] + '</span></div></div>'; }).join('') + '</div>' +
           '<div class="hal-kepala"><h2 class="sub-judul">Sesi Aktif</h2>' + (d.sesi.length ? '<a href="#/sesi">Lihat Semua</a>' : '') + '</div>' +
           (aktif.length ? '<div class="grid-sesi">' + aktif.slice(0, 4).map(kartuSesi).join('') + '</div>'
-            : kosong('kamera', 'Belum ada sesi foto aktif', 'Buat sesi baru, tempel link folder Google Drive, lalu bagikan link ke wali kelas.', '<a class="tbl utama" href="#/sesi/baru">' + ikon('tambah') + 'Buat Sesi Pertama</a>')) +
+            : kosong('kamera', 'Belum ada sesi foto aktif', 'Buat sesi baru, tempel link folder Google Drive, lalu bagikan link penandaan.', '<a class="tbl utama" href="#/sesi/baru">' + ikon('tambah') + 'Buat Sesi Pertama</a>')) +
           '<h2 class="sub-judul">Aktivitas Terbaru</h2>' +
           (d.aktivitas.length ? '<div class="kartu aktivitas">' + d.aktivitas.map(function (a) {
-            return '<div class="akt-baris"><span class="lingkar">' + ikon('orang', 'k') + '</span><span><b style="font-weight:600">' + esc(a.nama) + '</b>' + (a.kelas ? ' (' + esc(a.kelas) + ')' : '') + ' menandai ' + a.jumlah + ' foto · <span class="redup">' + esc(a.sekolah) + ' · ' + C.relatif(a.terakhir, d.sekarang) + '</span></span></div>'; }).join('') + '</div>'
+            return '<div class="akt-baris"><span class="lingkar">' + ikon(a.nama === 'Admin' ? 'orang' : 'tautan', 'k') + '</span><span><b style="font-weight:600">' + a.jumlah + ' foto</b> ditandai ' + (a.nama === 'Admin' ? 'oleh Admin' : 'lewat link') + ' · <span class="redup">' + esc(a.sekolah) + ' · ' + esc(a.sesi) + ' · terakhir ' + C.relatif(a.terakhir, d.sekarang) + '</span></span></div>'; }).join('') + '</div>'
             : '<div class="kartu kosong" style="padding:28px">Belum ada aktivitas penandaan.</div>');
         var kp = ctx.el.querySelector('.hal-kepala'); kp.insertAdjacentHTML('beforeend', '<div class="tombol"><a class="tbl utama" href="#/sesi/baru">' + ikon('tambah') + 'Sesi Baru</a></div>');
         ctx.el.addEventListener('click', aksiSalinLink);
@@ -182,7 +182,7 @@
       '<div class="redup kecil">Berlaku s.d. ' + esc(C.tgl(s.kedaluwarsa)) + ' · ' + s.total + ' foto</div><div class="progres-baris"><span>Progres Penandaan</span><b style="font-weight:600;color:var(--biru)">' + s.persen + '%</b></div>' +
       '<div class="batang tebal"><i style="width:' + s.persen + '%"></i></div><div class="aksi"><button class="tbl" type="button" data-salin="' + esc(s.token) + '">' + ikon('salin', 'k') + 'Salin Link</button><a class="tbl hantu" href="#/sesi/' + esc(s.id) + '">Buka Detail ' + ikon('panah', 'k') + '</a></div></div>';
   }
-  function aksiSalinLink(e) { var b = e.target.closest('[data-salin]'); if (b) C.salin(linkWali(b.getAttribute('data-salin')), 'Link wali kelas'); }
+  function aksiSalinLink(e) { var b = e.target.closest('[data-salin]'); if (b) C.salin(linkWali(b.getAttribute('data-salin')), 'Link penandaan'); }
 
   /* =====================================================================
    * SEKOLAH
@@ -374,7 +374,7 @@
             '<div class="tabel-bungkus"><table class="tabel"><thead><tr><th>Nama Sesi</th><th>Sekolah</th><th>Tanggal Foto</th><th>Berlaku s.d.</th><th style="min-width:160px">Progres</th><th>Status</th><th class="aksi">Aksi</th></tr></thead><tbody>' +
             rows.map(function (s) { return '<tr><td class="tebal"><a href="#/sesi/' + esc(s.id) + '" style="color:inherit">' + esc(s.nama) + '</a></td><td>' + esc(s.sekolah) + '</td><td>' + esc(C.tgl(s.tanggalFoto)) + '</td><td>' + esc(C.tgl(s.kedaluwarsa)) + '</td>' +
               '<td><div style="display:flex;gap:10px;align-items:center"><div class="batang" style="flex:1;height:6px"><i style="width:' + s.persen + '%"></i></div><span class="kecil">' + s.ditandai + '/' + s.total + '</span></div></td><td>' + pilStatusSesi(s.status) + '</td>' +
-              '<td class="aksi"><button class="tbl hantu ik" type="button" data-salin="' + esc(s.token) + '" title="Salin link wali kelas">' + ikon('salin') + '</button><a class="tbl hantu ik" href="#/sesi/' + esc(s.id) + '" title="Detail">' + ikon('panah') + '</a></td></tr>'; }).join('') + '</tbody></table></div>';
+              '<td class="aksi"><button class="tbl hantu ik" type="button" data-salin="' + esc(s.token) + '" title="Salin link penandaan">' + ikon('salin') + '</button><a class="tbl hantu ik" href="#/sesi/' + esc(s.id) + '" title="Detail">' + ikon('panah') + '</a></td></tr>'; }).join('') + '</tbody></table></div>';
         };
         gambar();
         $('#q-ses', ctx.el).addEventListener('input', function () { h.q = this.value; gambar(); });
@@ -427,9 +427,9 @@
         var s = d.sesi, st = d.stats, link = linkWali(s.token);
         ctx.judul('<span class="remah"><a href="#/sesi" class="redup">Sesi Foto</a> ' + ikon('kanan', 'k') + ' <b>Detail Sesi</b></span>');
         ctx.el.innerHTML = kepala(esc(s.nama), esc(s.sekolah) + (s.tanggalFoto ? ' · ' + esc(C.tgl(s.tanggalFoto)) : ''), '<button class="tbl" type="button" id="b-ubah">' + ikon('pensil', 'k') + 'Ubah Sesi</button>', ' <span style="vertical-align:middle;font-size:0">' + (s.status === 'Aktif' ? '<span class="pil hijau">Sesi Aktif</span>' : pilStatusSesi(s.status)) + '</span>') +
-          '<div class="kartu-link"><div class="label"><b>' + ikon('tautan', 'k') + ' Link untuk Wali Kelas</b></div><div class="baris"><input class="inp" readonly value="' + esc(link) + '" id="inp-link"><button class="tbl utama" type="button" id="b-salin">' + ikon('salin', 'k') + 'Salin Link</button>' +
+          '<div class="kartu-link"><div class="label"><b>' + ikon('tautan', 'k') + ' Link Penandaan</b></div><div class="baris"><input class="inp" readonly value="' + esc(link) + '" id="inp-link"><button class="tbl utama" type="button" id="b-salin">' + ikon('salin', 'k') + 'Salin Link</button>' +
           '<button class="tbl hantu" type="button" data-link="perpanjang">Perpanjang</button><button class="tbl hantu" type="button" data-link="baru">Buat Link Baru</button>' + (s.status === 'Nonaktif' ? '<button class="tbl hantu" type="button" data-link="aktif">Aktifkan</button>' : '<button class="tbl hantu teks-merah" type="button" data-link="nonaktif">Nonaktifkan</button>') + '</div>' +
-          '<div class="redup kecil">Berlaku s.d. ' + esc(C.tgl(s.kedaluwarsa)) + ' · Kirim link ini ke grup WhatsApp wali kelas. Siapa pun yang punya link bisa menandai sampai tanggal tersebut.</div></div>' +
+          '<div class="redup kecil">Berlaku s.d. ' + esc(C.tgl(s.kedaluwarsa)) + ' · Bagikan link ini (mis. ke grup WhatsApp guru). Siapa pun yang punya link bisa melihat dan menandai foto sampai tanggal tersebut, tanpa login. Dibuka di ' + d.perangkat + ' perangkat' + (d.terakhirAktif ? ', terakhir aktif ' + esc(C.tglJam(d.terakhirAktif)) : '') + '.</div></div>' +
           '<div class="statistik">' + [['galeri', st.total, 'Total Foto', ''], ['centangLingkar', st.ditandai, 'Ditandai', ''], ['titik', st.belum, 'Belum', ''], ['segitiga', st.dilewatiSemua, 'Dilewati Semua', st.dilewatiSemua ? 'kuning' : '']].map(function (x) {
             return '<div class="kartu stat"><span class="lingkar">' + ikon(x[0], 'b') + '</span><div><b class="' + x[3] + '">' + x[1] + '</b><span>' + x[2] + '</span></div></div>'; }).join('') + '</div>' +
           '<div class="bar-aksi"><button class="tbl" type="button" id="b-pindai">' + ikon('ulang', 'k') + 'Pindai Ulang Folder</button><a class="tbl" href="#/periksa?sesi=' + esc(id) + '">' + ikon('periksa', 'k') + 'Periksa Foto</a>' +
@@ -437,11 +437,9 @@
           (st.diganti ? '<button class="tbl hantu kanan" type="button" id="b-kembali">Kembalikan Nama Asli</button>' : '') + '</div>' +
           '<h2 class="sub-judul">Progres per Kelas</h2>' + (d.perKelas.length ? '<div class="tabel-bungkus"><table class="tabel"><thead><tr><th>Kelas</th><th>Jumlah Siswa</th><th>Sudah Ada Foto</th><th>Belum</th><th style="min-width:200px">Progres</th><th class="aksi">Aksi</th></tr></thead><tbody>' +
             d.perKelas.map(function (k) { return '<tr><td class="tebal">' + esc(k.kelas) + '</td><td>' + k.siswa + '</td><td>' + k.punya + '</td><td>' + k.belum + '</td><td><div style="display:flex;gap:10px;align-items:center"><div class="batang" style="flex:1;height:6px"><i style="width:' + k.persen + '%"></i></div><span class="kecil">' + k.persen + '%</span></div></td><td class="aksi"><a href="#/rekap?sesi=' + esc(id) + '&kelas=' + encodeURIComponent(k.kelas) + '">Lihat</a></td></tr>'; }).join('') + '</tbody></table></div>'
-            : kosong('siswa', 'Belum ada data siswa untuk sekolah ini', 'Impor data siswa agar wali kelas bisa memilih nama.', '<a class="tbl utama" href="#/siswa?sekolah=' + esc(s.sekolahId) + '">Impor Data Siswa</a>')) +
-          '<h2 class="sub-judul">Wali Kelas yang Membuka Link</h2>' + (d.penanda.length ? '<div class="tabel-bungkus"><table class="tabel"><thead><tr><th>Nama</th><th>Kelas</th><th>Foto Ditandai</th><th>Terakhir Aktif</th></tr></thead><tbody>' +
-            d.penanda.map(function (p) { return '<tr><td class="tebal">' + esc(p.nama) + '</td><td>' + esc(p.kelas) + '</td><td>' + p.jumlah + '</td><td>' + esc(C.tglJam(p.terakhir)) + '</td></tr>'; }).join('') + '</tbody></table></div>'
-            : '<div class="kartu kosong" style="padding:24px">Belum ada wali kelas yang membuka link. Salin link di atas dan kirim ke wali kelas.</div>');
-        $('#b-salin', ctx.el).onclick = function () { C.salin(link, 'Link wali kelas'); };
+            : kosong('siswa', 'Belum ada data siswa untuk sekolah ini', 'Impor data siswa agar penanda bisa memilih nama.', '<a class="tbl utama" href="#/siswa?sekolah=' + esc(s.sekolahId) + '">Impor Data Siswa</a>')) +
+          '';
+        $('#b-salin', ctx.el).onclick = function () { C.salin(link, 'Link penandaan'); };
         $('#inp-link', ctx.el).onclick = function () { this.select(); };
         var muatUlang = function () { return [['sesi.detail', { id: id }], ['inti', {}]]; };
         $$('[data-link]', ctx.el).forEach(function (b) { b.onclick = function () { aksiLink(s, b.getAttribute('data-link'), muatUlang()); }; });
@@ -449,13 +447,13 @@
         $('#b-ganti', ctx.el).onclick = function () { modalGantiNama(id); };
         var bk = $('#b-kembali', ctx.el); if (bk) bk.onclick = function () { kembalikanNama(id, bk); };
         $('#b-ubah', ctx.el).onclick = function () { formUbahSesi(s); };
-        if (ctx.q.baru) ctx.nanti = function () { C.toast('Salin link di atas lalu kirim ke wali kelas', 'info'); history.replaceState(null, '', '#/sesi/' + id); };
+        if (ctx.q.baru) ctx.nanti = function () { C.toast('Salin link di atas lalu bagikan ke guru', 'info'); history.replaceState(null, '', '#/sesi/' + id); };
       });
     } };
   function aksiLink(s, aksi, sesudah) {
     var jalan = function (extra) { T('sesi.link', Object.assign({ id: s.id, aksi: aksi }, extra || {}), { sesudah: sesudah }).then(function () { C.toast(aksi === 'baru' ? 'Link baru dibuat. Link lama tidak berlaku lagi.' : aksi === 'nonaktif' ? 'Link dinonaktifkan' : aksi === 'aktif' ? 'Link diaktifkan' : 'Masa berlaku diperpanjang', 'ok'); Router.muatUlang(); }, function (er) { C.toast(er.message, 'salah'); }); };
-    if (aksi === 'baru') return C.konfirmasi('Buat link baru? Link lama langsung tidak berlaku, jadi Anda perlu mengirim link baru ke wali kelas.', { ya: 'Buat Link Baru' }).then(function (y) { if (y) jalan(); });
-    if (aksi === 'nonaktif') return C.konfirmasi('Nonaktifkan link? Wali kelas tidak bisa membuka link sampai diaktifkan lagi.', { ya: 'Nonaktifkan', bahaya: true }).then(function (y) { if (y) jalan(); });
+    if (aksi === 'baru') return C.konfirmasi('Buat link baru? Link lama langsung tidak berlaku, jadi Anda perlu membagikan link baru.', { ya: 'Buat Link Baru' }).then(function (y) { if (y) jalan(); });
+    if (aksi === 'nonaktif') return C.konfirmasi('Nonaktifkan link? Link tidak bisa dibuka sampai diaktifkan lagi.', { ya: 'Nonaktifkan', bahaya: true }).then(function (y) { if (y) jalan(); });
     if (aksi === 'aktif') return jalan();
     var md = C.modal({ judul: 'Perpanjang Link', isi: '<div class="isian"><label>Berlaku sampai</label><input class="inp" type="date" id="tgl-baru" value="' + esc(String(s.kedaluwarsa).slice(0, 10)) + '"></div>', kaki: '<button class="tbl" type="button" data-tutup>Batal</button><button class="tbl utama" type="button" id="ok-tgl">Simpan</button>' });
     $('#ok-tgl', md.el).onclick = function () { var v = $('#tgl-baru', md.el).value; if (!v) return; md.tutup(); jalan({ kedaluwarsa: v }); };
@@ -515,7 +513,7 @@
         return Q('foto.list', { sesiId: h.sesi }).then(function (d) {
           if (ctx.basi()) return;
           var cocokF = function (r) {
-            if (h.kelas && r.kelas !== h.kelas && r.kelasPenanda !== h.kelas) return false;
+            if (h.kelas && r.kelas !== h.kelas) return false;
             if (h.penanda && r.ditandaiOleh !== h.penanda) return false;
             if (h.status === 'belum') return r.status === 'Belum';
             if (h.status === 'ditandai') return r.status === 'Ditandai';
@@ -527,7 +525,6 @@
             '<div class="kartu kartu-filter"><div class="isian"><label>Sesi</label><select class="inp" id="pf-sesi">' + opsi(inti.sesi.map(function (s) { return { v: s.id, l: s.nama + ' · ' + s.sekolah }; }), h.sesi) + '</select></div>' +
             '<div class="isian"><label>Kelas</label><select class="inp" id="pf-kelas">' + opsi(d.kelas.map(function (k) { return { v: k, l: 'Kelas ' + k }; }), h.kelas, 'Semua Kelas') + '</select></div>' +
             '<div class="isian"><label>Status</label><select class="inp" id="pf-status">' + opsi([{ v: 'belum', l: 'Belum Ditandai' }, { v: 'ditandai', l: 'Ditandai' }, { v: 'diganti', l: 'Diganti Nama' }, { v: 'dilewati', l: 'Dilewati Semua' }], h.status, 'Semua Status') + '</select></div>' +
-            '<div class="isian"><label>Penanda</label><select class="inp" id="pf-pen">' + opsi(d.penanda, h.penanda, 'Semua Penanda') + '</select></div>' +
             '<button class="tbl" type="button" id="pf-reset" style="height:42px">' + ikon('ulang', 'k') + 'Reset Filter</button></div>' +
             '<div class="periksa"><div id="pf-grid"></div><div class="kartu panel-detail" id="pf-panel"></div></div>';
           var grid = $('#pf-grid', ctx.el), panel = $('#pf-panel', ctx.el);
@@ -545,7 +542,7 @@
             if (!r) { panel.innerHTML = '<div class="kosong">Pilih foto untuk melihat detail.</div>'; return; }
             var kelasPilih = r.kelas || h.kelas || '', pilihan = r.siswaId;
             panel.innerHTML = '<div class="gb-besar"><div class="sk" style="width:100%;height:100%" id="pd-sk"></div><img id="pd-img" alt="Foto siswa" hidden></div>' +
-              '<div class="meta"><div>File: ' + esc(r.namaBaru || r.namaAsli) + '</div><div>Ditandai oleh: ' + esc(r.ditandaiOleh ? r.ditandaiOleh + (r.kelasPenanda ? ' (' + r.kelasPenanda + ')' : '') : '—') + '</div><div>Waktu: ' + esc(r.ditandaiPada ? C.tglJam(r.ditandaiPada) : '—') + '</div><div>Catatan: ' + esc(r.catatan || '—') + '</div>' + (r.dilewati ? '<div>Dilewati oleh ' + r.dilewati + ' wali kelas</div>' : '') + '</div>' +
+              '<div class="meta"><div>File: ' + esc(r.namaBaru || r.namaAsli) + '</div><div>Ditandai: ' + esc(r.ditandaiOleh || '—') + '</div><div>Waktu: ' + esc(r.ditandaiPada ? C.tglJam(r.ditandaiPada) : '—') + '</div><div>Catatan: ' + esc(r.catatan || '—') + '</div>' + (r.dilewati ? '<div>Dilewati di ' + r.dilewati + ' perangkat</div>' : '') + '</div>' +
               '<div class="isian"><label>Kelas</label><select class="inp" id="pd-kelas">' + opsi(d.kelas.map(function (k) { return { v: k, l: 'Kelas ' + k }; }), kelasPilih, 'Semua kelas') + '</select></div>' +
               '<div class="isian"><label>Siswa</label><div class="pilih-siswa"><div class="cari">' + ikon('cari') + '<input class="inp" id="pd-siswa" placeholder="Cari nama siswa..." autocomplete="off" value="' + esc(r.nama || '') + '"></div><div class="saran" hidden></div></div></div>' +
               '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="tbl utama" type="button" id="pd-simpan" style="height:48px">' + ikon('centang', 'k') + 'Simpan Tanda</button><button class="tbl bahaya" type="button" id="pd-batal" style="height:48px"' + (r.status === 'Belum' ? ' disabled' : '') + '>' + ikon('silang', 'k') + 'Batalkan Tanda</button></div>';
@@ -569,7 +566,7 @@
               T('foto.tandai', { fotoId: r.id, siswaId: pilihan }, { sesudah: [['foto.list', { sesiId: h.sesi }]] }).then(function () { setelah('Tanda disimpan'); }, function (er) { C.sibuk(b, false); C.toast(er.message, 'salah'); });
             };
             $('#pd-batal', panel).onclick = function () {
-              var b = this; C.konfirmasi('Batalkan tanda foto ini? Foto kembali ke antrean wali kelas.' + (r.namaBaru ? ' Nama file dikembalikan ke nama asli.' : ''), { ya: 'Batalkan Tanda', bahaya: true }).then(function (ya) {
+              var b = this; C.konfirmasi('Batalkan tanda foto ini? Foto kembali ke antrean penandaan.' + (r.namaBaru ? ' Nama file dikembalikan ke nama asli.' : ''), { ya: 'Batalkan Tanda', bahaya: true }).then(function (ya) {
                 if (!ya) return; C.sibuk(b, true);
                 T('foto.batal', { fotoId: r.id }, { sesudah: [['foto.list', { sesiId: h.sesi }]] }).then(function () { C.toast('Tanda dibatalkan', 'ok'); Router.muatUlang(); }, function (er) { C.sibuk(b, false); C.toast(er.message, 'salah'); });
               });
@@ -580,7 +577,6 @@
           $('#pf-sesi', ctx.el).onchange = function () { h.sesi = this.value; h.kelas = ''; h.penanda = ''; h.pilih = ''; location.hash = '#/periksa?sesi=' + h.sesi; };
           $('#pf-kelas', ctx.el).onchange = function () { h.kelas = this.value; gambarGrid(); };
           $('#pf-status', ctx.el).onchange = function () { h.status = this.value; gambarGrid(); };
-          $('#pf-pen', ctx.el).onchange = function () { h.penanda = this.value; gambarGrid(); };
           $('#pf-reset', ctx.el).onclick = function () { h.kelas = h.status = h.penanda = ''; Router.tampilkan({ diam: true }); };
         });
       });
@@ -611,7 +607,7 @@
           var gambar = function () {
             var rows = d.rows.filter(function (r) { return (!h.kelas || r.kelas === h.kelas) && (!h.status || r.status === h.status) && (!h.q || C.cocok(r.nama, h.q) || r.nisn.indexOf(h.q.trim()) > -1); }), per = 25;
             h.hal = Math.min(h.hal, Math.max(1, Math.ceil(rows.length / per)));
-            $('#rk-t', ctx.el).innerHTML = '<div class="tabel-bungkus"><table class="tabel"><thead><tr><th>Kelas</th><th>Nama</th><th>NISN</th><th>Nama File</th><th>Status</th><th>Ditandai Oleh</th><th>Catatan</th></tr></thead><tbody>' +
+            $('#rk-t', ctx.el).innerHTML = '<div class="tabel-bungkus"><table class="tabel"><thead><tr><th>Kelas</th><th>Nama</th><th>NISN</th><th>Nama File</th><th>Status</th><th>Ditandai</th><th>Catatan</th></tr></thead><tbody>' +
               (rows.length ? rows.slice((h.hal - 1) * per, h.hal * per).map(function (r) { return '<tr><td>' + esc(r.kelas) + '</td><td class="tebal">' + esc(r.nama) + '</td><td>' + esc(r.nisn) + '</td><td class="file">' + esc(r.file || '—') + '</td><td>' +
                 (r.status === 'Belum Ada Foto' ? '<span class="pil merah">Belum Ada Foto</span>' : r.status === 'Diganti Nama' ? '<span class="pil hijau">Diganti Nama</span>' : '<span class="pil biru">Sudah Ada Foto</span>') + '</td><td>' + esc(r.oleh || '—') + '</td><td>' + esc(r.catatan || '—') + '</td></tr>'; }).join('')
                 : '<tr><td colspan="7" class="redup" style="text-align:center">Tidak ada data yang cocok.</td></tr>') + '</tbody></table>' + paginasi(rows.length, h.hal, per, 'baris') + '</div>';

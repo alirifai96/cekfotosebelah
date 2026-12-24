@@ -118,7 +118,7 @@
    * KLIEN API
    * ===================================================================== */
   var BACA = {};
-  'auth.boot inti siswa.list sesi.detail foto.list rekap rename.pratinjau wali.buka wali.data foto.gambar'.split(' ').forEach(function (a) { BACA[a] = 1; });
+  'auth.boot inti siswa.list sesi.detail foto.list rekap rename.pratinjau penanda.data foto.gambar'.split(' ').forEach(function (a) { BACA[a] = 1; });
   function ApiError(code, message, fields) { this.code = code || 'SERVER'; this.message = message || 'Terjadi kesalahan.'; this.fields = fields || null; }
   ApiError.prototype = Object.create(Error.prototype);
 
@@ -249,10 +249,63 @@
   function T(a, p, o) { return API.panggil(a, p, o); }
 
   /* =====================================================================
-   * CACHE GAMBAR — ambil beberapa thumbnail sekaligus, tanpa dobel
+   * SIMPANAN FOTO DI HP (IndexedDB) — foto yang pernah tampil tidak
+   * diunduh lagi saat halaman dimuat ulang. Dihapus otomatis setelah 7 hari.
+   * ===================================================================== */
+  var Tetap = {
+    db: null, buka_: null, MAKS: 700, UMUR: 7 * 864e5, antre: {}, t: null,
+    buka: function () {
+      var self = this;
+      if (this.buka_) return this.buka_;
+      this.buka_ = new Promise(function (ok) {
+        try {
+          var r = indexedDB.open('cfs-foto', 1);
+          r.onupgradeneeded = function () { var st = r.result.createObjectStore('g', { keyPath: 'k' }); st.createIndex('t', 't'); };
+          r.onsuccess = function () { self.db = r.result; ok(self.db); setTimeout(function () { self.rapikan(); }, 4000); };
+          r.onerror = r.onblocked = function () { ok(null); };
+        } catch (e) { ok(null); }
+      });
+      return this.buka_;
+    },
+    ambil: function (kunci) {
+      return this.buka().then(function (db) {
+        if (!db || !kunci.length) return {};
+        return new Promise(function (ok) {
+          var out = {}, tx; try { tx = db.transaction('g', 'readonly'); } catch (e) { return ok(out); }
+          var st = tx.objectStore('g'), batas = Date.now() - Tetap.UMUR;
+          kunci.forEach(function (k) { var r = st.get(k); r.onsuccess = function () { var v = r.result; if (v && v.t > batas) out[k] = v.d; }; });
+          tx.oncomplete = function () { ok(out); }; tx.onerror = tx.onabort = function () { ok(out); };
+        });
+      });
+    },
+    simpan: function (k, d) {
+      var self = this; this.antre[k] = d;
+      if (this.t) return;
+      this.t = setTimeout(function () {
+        var q = self.antre; self.antre = {}; self.t = null;
+        self.buka().then(function (db) {
+          if (!db) return;
+          try { var st = db.transaction('g', 'readwrite').objectStore('g'), now = Date.now(); Object.keys(q).forEach(function (k) { st.put({ k: k, d: q[k], t: now }); }); } catch (e) { }
+        });
+      }, 400);
+    },
+    rapikan: function () {                                    // buang yang kedaluwarsa & yang terlama bila terlalu banyak
+      var db = this.db, self = this; if (!db) return;
+      try {
+        var st = db.transaction('g', 'readwrite').objectStore('g'), r = st.count();
+        r.onsuccess = function () {
+          var lebih = Math.max(0, r.result - self.MAKS), batas = Date.now() - self.UMUR;
+          st.index('t').openCursor().onsuccess = function (e) { var c = e.target.result; if (!c) return; if (lebih > 0 || c.value.t < batas) { c.delete(); lebih--; c.continue(); } };
+        };
+      } catch (e) { }
+    }
+  };
+
+  /* =====================================================================
+   * CACHE GAMBAR — memori → simpanan HP → server (beberapa foto sekaligus)
    * ===================================================================== */
   var Gambar = {
-    c: {}, urutan: [], tunggu: {}, antre: {}, MAKS: 160, konteks: function () { return {}; },
+    c: {}, urutan: [], tunggu: {}, antre: {}, MAKS: 220, konteks: function () { return {}; },
     kunci: function (id, uk) { return uk + ':' + id; },
     ada: function (id, uk) { return this.c[this.kunci(id, uk || 'besar')] || null; },
     ambil: function (ids, uk) {
@@ -270,15 +323,22 @@
     },
     _kirim: function (uk) {
       var self = this, q = this.antre[uk] || []; this.antre[uk] = []; this['_t' + uk] = null;
-      var per = uk === 'kecil' ? 8 : 4;
-      for (var i = 0; i < q.length; i += per) (function (paket) {
-        API.panggil('foto.gambar', Object.assign({ ids: paket.map(function (x) { return x.id; }), uk: uk }, self.konteks()), { diam: true })
-          .then(function (g) { paket.forEach(function (x) { if (g[x.id]) self._simpan(self.kunci(x.id, uk), g[x.id]); delete self.tunggu[self.kunci(x.id, uk)]; x.ok(); }); },
-            function () { paket.forEach(function (x) { delete self.tunggu[self.kunci(x.id, uk)]; x.ok(); }); });
-      })(q.slice(i, i + per));
+      var selesai = function (x) { delete self.tunggu[self.kunci(x.id, uk)]; x.ok(); };
+      Tetap.ambil(q.map(function (x) { return self.kunci(x.id, uk); })).then(function (hp) {
+        var sisa = [];
+        q.forEach(function (x) { var d = hp[self.kunci(x.id, uk)]; if (d) { self._simpan(self.kunci(x.id, uk), d, true); selesai(x); } else sisa.push(x); });
+        var per = uk === 'kecil' ? 12 : 3;                      // 3 foto besar per panggilan → beberapa panggilan berjalan paralel
+        for (var i = 0; i < sisa.length; i += per) (function (paket) {
+          API.panggil('foto.gambar', Object.assign({ ids: paket.map(function (x) { return x.id; }), uk: uk }, self.konteks()), { diam: true })
+            .then(function (g) { paket.forEach(function (x) { if (g[x.id]) self._simpan(self.kunci(x.id, uk), g[x.id]); selesai(x); }); },
+              function () { paket.forEach(selesai); });
+        })(sisa.slice(i, i + per));
+      });
     },
-    _simpan: function (k, data) {
-      this.c[k] = data; this.urutan.push(k);
+    _simpan: function (k, data, dariHp) {
+      if (!this.c[k]) this.urutan.push(k);
+      this.c[k] = data;
+      if (!dariHp) Tetap.simpan(k, data);
       while (this.urutan.length > this.MAKS) { var buang = this.urutan.shift(); delete this.c[buang]; }
     },
     lupakan: function (id) { delete this.c[this.kunci(id, 'besar')]; delete this.c[this.kunci(id, 'kecil')]; },
@@ -287,7 +347,7 @@
       var self = this, imgs = $$('img[data-foto]', wadah);
       var isi = function (img) { var id = img.getAttribute('data-foto'), d = self.ada(id, uk); if (d) { img.src = d; return; } self.ambil([id], uk).then(function (o) { if (o[id] && img.isConnected) img.src = o[id]; }); };
       if (!('IntersectionObserver' in window)) { imgs.forEach(isi); return; }
-      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); isi(e.target); } }); }, { rootMargin: '300px' });
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); isi(e.target); } }); }, { rootMargin: '400px' });
       imgs.forEach(function (img) { var d = self.ada(img.getAttribute('data-foto'), uk); if (d) img.src = d; else io.observe(img); });
     }
   };

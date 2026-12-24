@@ -412,7 +412,7 @@
           if (!o.sekolahId) salah.sekolahId = 'Pilih sekolah.'; if (!o.nama) salah.nama = 'Nama sesi wajib diisi.'; if (!o.kedaluwarsa) salah.kedaluwarsa = 'Isi tanggal berlaku link.'; if (!o.link) salah.link = 'Tempel link folder Google Drive.';
           if (Object.keys(salah).length) return tandaiSalah(f, { fields: salah });
           C.sibuk(b, true);
-          T('sesi.simpan', o, { sesudah: [['inti', {}]] }).then(function (r) { C.toast('Sesi dibuat · ' + r.jumlah + ' foto tercatat', 'ok'); location.hash = '#/sesi/' + r.id + '?baru=1'; },
+          T('sesi.simpan', o, { sesudah: [['inti', {}]] }).then(function (r) { C.toast('Sesi dibuat · ' + r.jumlah + ' foto tercatat', 'ok'); siapkanFoto(r.id); location.hash = '#/sesi/' + r.id + '?baru=1'; },
             function (er) { C.sibuk(b, false); tandaiSalah(f, er); C.toast(er.message, 'salah'); });
         };
         $('#smp-ses', ctx.el).onclick = simpan; f.onsubmit = function (e) { e.preventDefault(); simpan(); };
@@ -443,13 +443,15 @@
         $('#inp-link', ctx.el).onclick = function () { this.select(); };
         var muatUlang = function () { return [['sesi.detail', { id: id }], ['inti', {}]]; };
         $$('[data-link]', ctx.el).forEach(function (b) { b.onclick = function () { aksiLink(s, b.getAttribute('data-link'), muatUlang()); }; });
-        $('#b-pindai', ctx.el).onclick = function () { var b = this; C.sibuk(b, true); T('sesi.pindai', { id: id }, { sesudah: muatUlang() }).then(function (r) { C.toast(r.baru ? r.baru + ' foto baru ditambahkan' : 'Tidak ada foto baru di folder', r.baru ? 'ok' : 'info'); Router.muatUlang(); }, function (er) { C.sibuk(b, false); C.toast(er.message, 'salah'); }); };
+        $('#b-pindai', ctx.el).onclick = function () { var b = this; C.sibuk(b, true); T('sesi.pindai', { id: id }, { sesudah: muatUlang() }).then(function (r) { if (r.baru) siapkanFoto(id); C.toast(r.baru ? r.baru + ' foto baru ditambahkan' : 'Tidak ada foto baru di folder', r.baru ? 'ok' : 'info'); Router.muatUlang(); }, function (er) { C.sibuk(b, false); C.toast(er.message, 'salah'); }); };
         $('#b-ganti', ctx.el).onclick = function () { modalGantiNama(id); };
         var bk = $('#b-kembali', ctx.el); if (bk) bk.onclick = function () { kembalikanNama(id, bk); };
         $('#b-ubah', ctx.el).onclick = function () { formUbahSesi(s); };
         if (ctx.q.baru) ctx.nanti = function () { C.toast('Salin link di atas lalu bagikan ke guru', 'info'); history.replaceState(null, '', '#/sesi/' + id); };
       });
     } };
+  /* siapkan foto sesi di cache server di latar, agar link langsung cepat saat dibuka penanda */
+  function siapkanFoto(sesiId) { C.API.panggil('foto.siapkan', { sesiId: sesiId }, { diam: true, tanpaTandai: true, batasMs: 60000 }).catch(function () { }); }
   function aksiLink(s, aksi, sesudah) {
     var jalan = function (extra) { T('sesi.link', Object.assign({ id: s.id, aksi: aksi }, extra || {}), { sesudah: sesudah }).then(function () { C.toast(aksi === 'baru' ? 'Link baru dibuat. Link lama tidak berlaku lagi.' : aksi === 'nonaktif' ? 'Link dinonaktifkan' : aksi === 'aktif' ? 'Link diaktifkan' : 'Masa berlaku diperpanjang', 'ok'); Router.muatUlang(); }, function (er) { C.toast(er.message, 'salah'); }); };
     if (aksi === 'baru') return C.konfirmasi('Buat link baru? Link lama langsung tidak berlaku, jadi Anda perlu membagikan link baru.', { ya: 'Buat Link Baru' }).then(function (y) { if (y) jalan(); });

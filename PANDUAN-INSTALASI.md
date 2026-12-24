@@ -1,4 +1,4 @@
-# Panduan Instalasi — Cek Foto Sebelah v1.0.0
+# Panduan Instalasi — Cek Foto Sebelah v1.1.0
 
 Aplikasi untuk fotografer sekolah: guru atau siapa pun yang mengenal siswa menandai nama siswa pada foto yang tersimpan di Google Drive, lalu fotografer mendapat rekap di Google Sheets dan nama file foto diganti otomatis.
 
@@ -22,7 +22,7 @@ Perkiraan waktu: 40–50 menit untuk pemasangan pertama.
 3. Tempel 11 berkas dengan urutan ini (urutan sebenarnya bebas):
    - `appsscript.json`: berkas ini sudah ada, cukup ganti seluruh isinya.
    - `Config.gs`: ganti nama `Kode.gs` bawaan menjadi `Config`, lalu ganti isinya.
-   - `Core.gs`, `Auth.gs`, `Admin.gs`, `Wali.gs`, `Foto.gs`, `Rename.gs`, `Rekap.gs`, `Migrasi.gs`, `Sistem.gs`: masing-masing lewat **+** → **Skrip**, beri nama tanpa `.gs`, lalu tempel isinya. Simpan dengan **Ctrl+S**.
+   - `Core.gs`, `Auth.gs`, `Admin.gs`, `Penanda.gs`, `Foto.gs`, `Rename.gs`, `Rekap.gs`, `Migrasi.gs`, `Sistem.gs`: masing-masing lewat **+** → **Skrip**, beri nama tanpa `.gs`, lalu tempel isinya. Simpan dengan **Ctrl+S**.
 4. Buka `Sistem.gs`, pilih fungsi **setupAppEnvironment**, lalu klik **▷ Jalankan**. Izinkan akses (Tinjau izin → pilih akun → Lanjutan → Buka … (tidak aman) → Izinkan).
 5. Di **Log eksekusi** muncul:
    ```
@@ -42,7 +42,7 @@ Yang dibuat otomatis oleh `setupAppEnvironment`:
 
 - folder **📁 Cek Foto Sebelah** di Drive,
 - spreadsheet **🗃️ Database — Cek Foto Sebelah** dengan tab `Sekolah`, `Siswa`, `Sesi`, `Foto`, `Penanda`, `Log`, dan `AppConfig`,
-- akun admin, kunci sesi, dan pemicu pemanas cache (setiap 10 menit).
+- akun admin, kunci sesi, dan pemicu tiap 10 menit yang memanaskan cache dan **menyiapkan foto sesi aktif lebih dulu**.
 
 ---
 
@@ -61,7 +61,7 @@ Yang dibuat otomatis oleh `setupAppEnvironment`:
    ```bash
    git init
    git add .
-   git commit -m "Cek Foto Sebelah v1.0.0"
+   git commit -m "Cek Foto Sebelah v1.1.0"
    git branch -M main
    git remote add origin https://github.com/USERNAME/cek-foto-sebelah.git
    git push -u origin main
@@ -77,6 +77,19 @@ Alamat aplikasi akan berbentuk `https://USERNAME.github.io/cek-foto-sebelah/`.
 Setiap kali ada perubahan berkas frontend, jalankan `git add .` → `git commit -m "…"` → `git push`.
 
 ---
+
+## Peran pengguna
+
+| | **Admin (Fotografer)** | **Penanda (siapa pun yang punya link)** |
+|---|---|---|
+| Masuk | Username + password | Buka link sesi, tanpa login, tanpa nama, tanpa pilih kelas |
+| Cakupan | Semua sekolah & sesi | Satu sesi, selama link berlaku |
+| Data siswa yang terlihat | Lengkap | Nama, kelas, 4 digit akhir NISN |
+| Menandai | Foto mana pun | Foto yang belum ditandai, siswa kelas mana pun |
+| Ubah / batalkan tanda | Tanda siapa pun | Hanya dari HP sendiri, sebelum nama file diganti |
+| Kelola sekolah, siswa, sesi, rekap, ganti nama file | ✅ | ❌ |
+
+Wali kelas, guru lain, atau operator sekolah semuanya termasuk **Penanda**. Tanda mereka tercatat sebagai *Lewat link*.
 
 ## C. Pertama kali masuk
 
@@ -124,9 +137,9 @@ Spreadsheet sumber harus milik akun Google yang sama agar ID file foto tetap ter
 
 - Data dibaca dari cache dua lapis, sehingga kembali ke menu yang pernah dibuka tampil kurang dari 0,1 detik tanpa menunggu server.
 - Login langsung memuat beranda dalam satu panggilan.
-- Saat wali kelas menekan Simpan atau Lewati, foto berikutnya tampil seketika (±0,1 detik) karena 4 foto berikutnya sudah dimuat lebih dulu, sementara penyimpanan berjalan di latar.
+- **Foto tanpa menunggu:** server menyiapkan pratinjau foto sesi aktif lebih dulu (setelah sesi dibuat dan tiap 10 menit). HP penanda menampilkan versi kecil dulu lalu berganti tajam, mengambil 8 foto berikutnya lebih dulu, dan menyimpan foto yang pernah tampil (±700 foto, otomatis dihapus setelah 7 hari). Membuka ulang link di HP yang sama tampil seketika.
 - **Edit langsung di Google Sheets** baru terbaca setelah paling lama 1 jam, atau segera setelah Anda klik **Pengaturan → Segarkan Data dari Sheets**.
-- **Kuota akun Google gratis:** pemicu pemanas cache memakai sebagian kecil kuota harian (±90 menit waktu pemicu per hari). Bila perlu, matikan dengan menambah Script Property `KEEP_WARM` = `off`.
+- **Kuota akun Google gratis:** pemicu tiap 10 menit memakai sebagian kuota harian (±90 menit waktu pemicu per hari; menyiapkan foto memakai lebih banyak saat ada sesi baru). Bila perlu, matikan dengan menambah Script Property `KEEP_WARM` = `off`.
 
 ## H. Jika ada masalah
 
@@ -147,3 +160,11 @@ Spreadsheet sumber harus milik akun Google yang sama agar ID file foto tetap ter
 - Tidak ada notifikasi otomatis: link dikirim manual.
 - Rekap disediakan di Google Sheets (bukan Excel atau PDF).
 - Sesi login admin berlaku 12 jam dan diperpanjang otomatis selama aplikasi dipakai.
+
+## Memperbarui dari v1.0 ke v1.1
+
+1. Apps Script: hapus berkas `Wali.gs`, buat berkas baru `Penanda` dan tempel isi `Penanda.gs`. Ganti juga isi `Config.gs`, `Core.gs`, `Admin.gs`, `Foto.gs`, dan `Sistem.gs`.
+2. **Deploy → Kelola deployment → ✏ → Versi baru → Deploy** (URL `/exec` tetap sama).
+3. Jalankan `setupAppEnvironment` sekali lagi. Aman: data dan password tidak berubah.
+4. Frontend: hapus `js/wali.js`, salin semua berkas dari ZIP baru, lalu `git add .` → `git commit -m "v1.1.0"` → `git push`.
+5. Link sesi lama tetap berlaku.

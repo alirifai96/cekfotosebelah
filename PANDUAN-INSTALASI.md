@@ -1,0 +1,149 @@
+# Panduan Instalasi — Cek Foto Sebelah v1.0.0
+
+Aplikasi untuk fotografer sekolah: wali kelas menandai nama siswa pada foto yang tersimpan di Google Drive, lalu fotografer mendapat rekap di Google Sheets dan nama file foto diganti otomatis.
+
+Aplikasi terdiri dari dua bagian:
+
+| Bagian | Isi | Dipasang di |
+|---|---|---|
+| **Backend** | 11 berkas (`appsscript.json` + 10 berkas `.gs`) | Google Apps Script, di akun Google pemilik folder foto |
+| **Frontend** | `cek-foto-sebelah-frontend.zip` (`index.html`, `css/`, `js/`) | GitHub Pages (gratis) |
+
+Perkiraan waktu: 40–50 menit untuk pemasangan pertama.
+
+> **Penting:** pasang backend dengan **akun Google yang sama** dengan pemilik folder foto di Drive. Aplikasi membaca dan mengganti nama foto memakai izin akun ini, sehingga folder foto **tidak perlu** dibagikan ke publik.
+
+---
+
+## A. Backend (Google Apps Script)
+
+1. Buka <https://script.google.com/home/projects/create>. Ganti judul proyek menjadi **Cek Foto Sebelah Backend**.
+2. **⚙ Setelan proyek** → centang **Tampilkan file manifes "appsscript.json" di editor**.
+3. Tempel 11 berkas dengan urutan ini (urutan sebenarnya bebas):
+   - `appsscript.json`: berkas ini sudah ada, cukup ganti seluruh isinya.
+   - `Config.gs`: ganti nama `Kode.gs` bawaan menjadi `Config`, lalu ganti isinya.
+   - `Core.gs`, `Auth.gs`, `Admin.gs`, `Wali.gs`, `Foto.gs`, `Rename.gs`, `Rekap.gs`, `Migrasi.gs`, `Sistem.gs`: masing-masing lewat **+** → **Skrip**, beri nama tanpa `.gs`, lalu tempel isinya. Simpan dengan **Ctrl+S**.
+4. Buka `Sistem.gs`, pilih fungsi **setupAppEnvironment**, lalu klik **▷ Jalankan**. Izinkan akses (Tinjau izin → pilih akun → Lanjutan → Buka … (tidak aman) → Izinkan).
+5. Di **Log eksekusi** muncul:
+   ```
+   🔐 AKUN ADMIN DIBUAT (catat sekarang — hanya tampil sekali)
+      Username : admin
+      Password : XXXXXXXXXXXXXX
+   ```
+   **Catat password ini.** Password hanya tampil sekali. Bila hilang, jalankan fungsi `resetAksesAdmin`.
+6. **Deploy** → **Deployment baru** → jenis **Aplikasi web**:
+   - Jalankan sebagai: **Saya**
+   - Yang memiliki akses: **Siapa saja**
+   
+   Klik **Deploy**, lalu salin **URL Aplikasi web** yang berakhiran `/exec`.
+7. Uji dengan membuka URL `/exec` di browser. Berhasil bila tampil teks yang diawali `{"success":true`.
+
+Yang dibuat otomatis oleh `setupAppEnvironment`:
+
+- folder **📁 Cek Foto Sebelah** di Drive,
+- spreadsheet **🗃️ Database — Cek Foto Sebelah** dengan tab `Sekolah`, `Siswa`, `Sesi`, `Foto`, `Penanda`, `Log`, dan `AppConfig`,
+- akun admin, kunci sesi, dan pemicu pemanas cache (setiap 10 menit).
+
+---
+
+## B. Frontend (GitHub Pages)
+
+1. Ekstrak `cek-foto-sebelah-frontend.zip`. Folder hasil ekstraksi **langsung** berisi `index.html`, `css/`, dan `js/`.
+   **Folder inilah yang dijalankan `git init`.** Jangan masuk lebih dalam, dan jangan naik satu tingkat.
+2. Buka `js/config.js` dengan Notepad, lalu ganti alamatnya dengan URL `/exec` dari langkah A6:
+   ```js
+   window.APP_CONFIG = {
+     GAS_URL: 'https://script.google.com/macros/s/AKfycb.../exec'
+   };
+   ```
+3. Buat repository **Public** baru di <https://github.com/new> (misalnya `cek-foto-sebelah`). Jangan centang README.
+4. Buka PowerShell di folder frontend (klik kolom alamat File Explorer, ketik `powershell`, tekan Enter). Pastikan perintah `dir` menampilkan `index.html` di daftar teratas, lalu jalankan satu per satu:
+   ```bash
+   git init
+   git add .
+   git commit -m "Cek Foto Sebelah v1.0.0"
+   git branch -M main
+   git remote add origin https://github.com/USERNAME/cek-foto-sebelah.git
+   git push -u origin main
+   ```
+   Bila diminta password, gunakan **Personal Access Token** (<https://github.com/settings/tokens>, centang `repo`), bukan password akun GitHub.
+5. Di repository: **Settings** → **Pages** → Source **Deploy from a branch**, Branch **main**, folder **/ (root)** → **Save**. Tunggu 1–2 menit sampai muncul *Your site is live at …*. Centang **Enforce HTTPS**.
+
+Alamat aplikasi akan berbentuk `https://USERNAME.github.io/cek-foto-sebelah/`.
+
+- **Panel admin**: buka alamat itu, lalu masuk dengan username `admin` dan password dari langkah A5.
+- **Link wali kelas**: dibuat otomatis per sesi, bentuknya `https://USERNAME.github.io/cek-foto-sebelah/?s=KODE`.
+
+Setiap kali ada perubahan berkas frontend, jalankan `git add .` → `git commit -m "…"` → `git push`.
+
+---
+
+## C. Pertama kali masuk
+
+1. **Pengaturan → Ganti Password.** Ganti password awal. Username juga boleh diganti.
+2. **Sekolah → Tambah Sekolah.**
+3. **Siswa → Impor Data.** Salin kolom NISN, Nama, Kelas (dan Wali Kelas bila ada) dari Excel, lalu tempel. Baris bermasalah ditandai merah dan tidak ikut disimpan. NISN berawalan 0 tetap utuh. Impor ulang tidak membuat data dobel.
+4. **Sesi Foto → Sesi Baru.**
+   - Unggah semua foto satu sekolah ke satu folder Drive.
+   - Tempel link folder, lalu klik **Cek Folder** → **Simpan & Buat Link**.
+5. **Salin Link** di halaman detail sesi, lalu kirim ke grup WhatsApp wali kelas.
+
+## D. Alur sehari-hari
+
+| Siapa | Langkah |
+|---|---|
+| Wali kelas (HP) | Buka link → pilih kelas & tulis nama → lihat satu foto besar → pilih nama siswa → **Simpan**. Foto yang bukan siswanya cukup di-**Lewati**. Foto yang sudah ditandai hilang otomatis dari layar wali kelas lain. Menu **⋮** berisi *Tanda Saya* (ubah/batalkan tanda sendiri) dan *Belum Ada Foto*. |
+| Fotografer | **Detail Sesi**: pantau progres per kelas. **Periksa Foto**: perbaiki tanda dan tandai foto *Dilewati Semua*. **Ganti Nama File**: file Drive menjadi `{Kelas}_{Nama}_{NISN}.jpg`, dan foto kedua milik siswa yang sama diberi akhiran `_2`. **Rekap → Buka di Google Sheets**: tabel lengkap di tab `Rekap`. |
+
+Catatan pemakaian:
+
+- Pola nama file bisa diubah di **Pengaturan → Format Nama File**.
+- **Kembalikan Nama Asli** di detail sesi mengembalikan semua file ke nama semula.
+- Foto yang ditambahkan ke folder belakangan: klik **Pindai Ulang Folder**. Foto lama tidak akan dobel.
+- Link berhenti bekerja setelah tanggal **Berlaku Sampai**. Gunakan **Perpanjang**, **Nonaktifkan**, atau **Buat Link Baru** (link lama langsung mati).
+
+## E. Impor dari database lama (opsional)
+
+Gunakan **Pengaturan → Impor dari Database Lama** bila Anda punya spreadsheet database Cek Foto Sebelah lain, misalnya cadangan atau versi sebelumnya:
+
+1. Tempel link spreadsheet sumber. Spreadsheet sumber hanya **dibaca**, tidak pernah diubah.
+2. Klik **Pindai (Dry-run)**. Akan tampil tabel berapa data yang akan *ditambah / diperbarui / dilewati*, tanpa menulis apa pun.
+3. Klik **Jalankan Impor**. Impor aman diulang: data dengan ID yang sama tidak dobel.
+4. Pindah versi: jalankan impor sekali lagi tepat sebelum pindah (*delta sync*), agar tanda yang baru masuk di versi lama ikut terbawa. Foto yang masih *Belum* di aplikasi baru diperbarui dengan tanda dari sumber.
+
+Spreadsheet sumber harus milik akun Google yang sama agar ID file foto tetap terbaca.
+
+## F. Keamanan & data
+
+- **Rahasia** (hash password admin, kunci sesi, ID spreadsheet) disimpan di **Script Properties** (Apps Script → ⚙ Setelan proyek → Properti skrip), bukan di kode, Sheets, atau GitHub. Satu-satunya isi `js/config.js` adalah URL `/exec`, yang bukan rahasia.
+- **Password admin** disimpan sebagai hash + salt. Lima kali salah berturut-turut mengunci login selama 15 menit. Mengganti password mengeluarkan semua perangkat lain.
+- **Link wali kelas** memakai kode acak 24 karakter dan berlaku sampai tanggal yang Anda tentukan. Wali kelas hanya menerima nama + NISN siswa kelas yang dipilihnya.
+- Jangan menambah editor proyek Apps Script sembarangan: siapa pun yang bisa mengedit proyek bisa melihat Script Properties.
+
+## G. Kecepatan
+
+- Data dibaca dari cache dua lapis, sehingga kembali ke menu yang pernah dibuka tampil kurang dari 0,1 detik tanpa menunggu server.
+- Login langsung memuat beranda dalam satu panggilan.
+- Saat wali kelas menekan Simpan atau Lewati, foto berikutnya tampil seketika (±0,1 detik) karena 4 foto berikutnya sudah dimuat lebih dulu, sementara penyimpanan berjalan di latar.
+- **Edit langsung di Google Sheets** baru terbaca setelah paling lama 1 jam, atau segera setelah Anda klik **Pengaturan → Segarkan Data dari Sheets**.
+- **Kuota akun Google gratis:** pemicu pemanas cache memakai sebagian kecil kuota harian (±90 menit waktu pemicu per hari). Bila perlu, matikan dengan menambah Script Property `KEEP_WARM` = `off`.
+
+## H. Jika ada masalah
+
+| Gejala | Penyebab & solusi |
+|---|---|
+| "Konfigurasi belum lengkap" | `js/config.js` masih berisi alamat contoh. Isi URL `/exec`, lalu push ulang. |
+| "Server membalas tidak valid" | URL harus berakhiran `/exec` dan akses deployment harus **Siapa saja**. |
+| Error "… is not defined" saat Jalankan | Ada berkas `.gs` yang belum ditempel atau belum disimpan. |
+| Foto tidak muncul | Folder harus di Drive akun pemilik proyek. Foto yang baru diunggah perlu beberapa menit sampai pratinjau Drive siap. |
+| "Folder tidak bisa dibaca" | Tempel link **folder** (berisi `/folders/`) milik akun pemilik aplikasi. |
+| Kode backend diubah tetapi tidak berefek | **Deploy → Kelola deployment → ✏ → Versi: Versi baru → Deploy**. URL tetap sama. |
+| Lupa password admin | Jalankan `resetAksesAdmin` di Apps Script. |
+| Situs GitHub 404 | `index.html` harus berada di root repository. Ulangi push dari folder hasil ekstraksi ZIP. |
+
+## Batasan v1.0
+
+- Satu foto berisi satu siswa (foto bersama belum didukung).
+- Tidak ada notifikasi otomatis: link dikirim manual.
+- Rekap disediakan di Google Sheets (bukan Excel atau PDF).
+- Sesi login admin berlaku 12 jam dan diperpanjang otomatis selama aplikasi dipakai.

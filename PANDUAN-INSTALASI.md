@@ -1,4 +1,4 @@
-# Panduan Instalasi — Cek Foto Sebelah v1.1.0
+# Panduan Instalasi — Cek Foto Sebelah v1.2.0
 
 Aplikasi untuk fotografer sekolah: guru atau siapa pun yang mengenal siswa menandai nama siswa pada foto yang tersimpan di Google Drive, lalu fotografer mendapat rekap di Google Sheets dan nama file foto diganti otomatis.
 
@@ -115,6 +115,23 @@ Catatan pemakaian:
 - Foto yang ditambahkan ke folder belakangan: klik **Pindai Ulang Folder**. Foto lama tidak akan dobel.
 - Link berhenti bekerja setelah tanggal **Berlaku Sampai**. Gunakan **Perpanjang**, **Nonaktifkan**, atau **Buat Link Baru** (link lama langsung mati).
 
+## D2. Kartu QR (opsional, agar penandaan hampir otomatis)
+
+1. **Siswa → Kartu QR**: pilih sekolah, kelas, dan ukuran (8 kartu per A4, atau 4 kartu per A4 dengan QR lebih besar) → **Cetak Kartu**, lalu gunting. Isi QR adalah NISN siswa (`CFS:0012345678`).
+   - Ingin mendesain kartu sendiri (Canva, Photoshop, CorelDRAW)? Tekan **Unduh PNG**: satu file ZIP berisi PNG QR ±1000 px per siswa, nama file = nama siswa (mis. `Ahmad Fauzi.png`). Bila memilih *Semua kelas*, file dikelompokkan per folder kelas; nama kembar diberi akhiran NISN. Pilih **Isi file PNG**: *QR saja* atau *QR + nama, kelas, NISN*.
+   - Saat mendesain ulang, jangan mengubah bentuk/warna QR, sisakan tepi putih di sekelilingnya, dan cetak QR minimal 4 cm.
+2. Saat memotret: **potret kartu siswa dari dekat** (QR kira-kira sepertiga foto, tidak silau), lalu potret siswanya. Ulangi untuk siswa berikutnya. Foto harus berurutan sesuai nama file kamera (`IMG_0001`, `IMG_0002`, …).
+3. Unggah ke folder Drive seperti biasa, buat sesi, lalu di **Detail Sesi** klik **Pindai Kartu QR** → pilih cara memotret → **Mulai Pindai**.
+4. Periksa daftar hasil. Foto kartu ditandai *Kartu*, foto-foto sesudahnya ditandai dengan nama di kartu sampai kartu berikutnya. Hilangkan centang pada yang keliru, lalu **Terapkan**.
+
+Catatan:
+- Pembacaan berjalan di browser laptop/HP admin. Tidak ada yang berubah sebelum **Terapkan**.
+- Hanya foto yang masih *Belum Ditandai* yang diubah. Tanda dari penanda atau admin tidak tertimpa, jadi pindai bisa diulang kapan saja.
+- Foto kartu tidak dihitung sebagai foto siswa, tidak masuk antrean penanda, rekap, maupun ganti nama. Di **Periksa Foto** pilih status **Foto Kartu QR** untuk melihatnya; bila keliru, tandai sebagai siswa atau batalkan.
+- Bila satu kartu terlewat terbaca, foto siswa berikutnya akan ikut nama siswa sebelumnya. Peringatan kuning *"foto ke-7 setelah kartu, periksa"* membantu menemukannya. Centang **Pindai teliti** untuk membaca ulang foto yang QR-nya belum terbaca dengan gambar lebih besar.
+- Kartu dengan NISN yang tidak ada di data siswa ditandai merah dan foto sesudahnya tidak ditandai.
+- Penanda lewat link tetap bisa melengkapi foto yang belum ditandai.
+
 ## E. Impor dari database lama (opsional)
 
 Gunakan **Pengaturan → Impor dari Database Lama** bila Anda punya spreadsheet database Cek Foto Sebelah lain, misalnya cadangan atau versi sebelumnya:
@@ -150,7 +167,9 @@ Spreadsheet sumber harus milik akun Google yang sama agar ID file foto tetap ter
 | Error "… is not defined" saat Jalankan | Ada berkas `.gs` yang belum ditempel atau belum disimpan. |
 | Foto tidak muncul | Folder harus di Drive akun pemilik proyek. Foto yang baru diunggah perlu beberapa menit sampai pratinjau Drive siap. |
 | "Folder tidak bisa dibaca" | Tempel link **folder** (berisi `/folders/`) milik akun pemilik aplikasi. |
+| Ganti Nama File gagal | Lihat alasan di jendela Ganti Nama. Biasanya foto milik akun Google lain atau folder hanya dibagikan sebagai Pelihat. Salin/pindahkan foto ke Drive akun pemilik aplikasi, atau bagikan sebagai **Editor**, lalu **Coba Lagi**. |
 | Kode backend diubah tetapi tidak berefek | **Deploy → Kelola deployment → ✏ → Versi: Versi baru → Deploy**. URL tetap sama. |
+| Pindai Kartu QR tidak membaca kartu | Potret kartu lebih dekat, tidak silau, tidak buram. Untuk kartu yang dipegang siswa, cetak 4 kartu per A4 dan centang **Pindai teliti**. |
 | Lupa password admin | Jalankan `resetAksesAdmin` di Apps Script. |
 | Situs GitHub 404 | `index.html` harus berada di root repository. Ulangi push dari folder hasil ekstraksi ZIP. |
 
@@ -168,3 +187,10 @@ Spreadsheet sumber harus milik akun Google yang sama agar ID file foto tetap ter
 3. Jalankan `setupAppEnvironment` sekali lagi. Aman: data dan password tidak berubah.
 4. Frontend: hapus `js/wali.js`, salin semua berkas dari ZIP baru, lalu `git add .` → `git commit -m "v1.1.0"` → `git push`.
 5. Link sesi lama tetap berlaku.
+
+## Memperbarui dari v1.1 ke v1.2 (Kartu QR)
+
+1. Apps Script: ganti isi `Config.gs`, `Admin.gs`, `Penanda.gs`, dan `Foto.gs`.
+2. **Deploy → Kelola deployment → ✏ → Versi baru → Deploy** (URL `/exec` tetap sama).
+3. Frontend: salin semua berkas dari ZIP baru (termasuk folder baru `js/lib/`) **kecuali `js/config.js`** agar URL `/exec` Anda tidak tertimpa, lalu `git add .` → `git commit -m "v1.2.0"` → `git push`.
+4. Data dan link sesi tidak berubah. Tidak perlu menjalankan `setupAppEnvironment` lagi.

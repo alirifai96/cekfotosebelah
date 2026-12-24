@@ -138,6 +138,7 @@
   function pilFoto(r) {
     if (r.status === 'Diganti Nama') return '<span class="pil hijau">Diganti Nama</span>';
     if (r.status === 'Ditandai') return '<span class="pil biru">Ditandai</span>';
+    if (r.status === 'Kartu') return '<span class="pil ungu">Kartu QR</span>';
     if (r.dilewatiSemua) return '<span class="pil kuning">Dilewati Semua</span>';
     return '<span class="pil abu">Belum Ditandai</span>';
   }
@@ -246,7 +247,7 @@
         if (!inti.sekolah.some(function (s) { return s.id === h.sekolah; })) h.sekolah = sekolahUtama(inti).id;
         return Q('siswa.list', { sekolahId: h.sekolah }).then(function (d) {
           if (ctx.basi()) return;
-          ctx.el.innerHTML = kepala('Siswa', 'Kelola data siswa, kelas, dan status foto untuk sesi pemotretan.', '<button class="tbl" type="button" id="b-impor">' + ikon('unggah') + 'Impor Data</button><button class="tbl utama" type="button" id="b-tsis">' + ikon('tambah') + 'Tambah Siswa</button>') +
+          ctx.el.innerHTML = kepala('Siswa', 'Kelola data siswa, kelas, dan status foto untuk sesi pemotretan.', '<a class="tbl" href="#/kartu?sekolah=' + esc(h.sekolah) + (h.kelas ? '&kelas=' + encodeURIComponent(h.kelas) : '') + '">' + ikon('qr') + 'Kartu QR</a><button class="tbl" type="button" id="b-impor">' + ikon('unggah') + 'Impor Data</button><button class="tbl utama" type="button" id="b-tsis">' + ikon('tambah') + 'Tambah Siswa</button>') +
             '<div class="kartu kartu-filter"><div class="isian"><label>Sekolah</label><select class="inp" id="f-sk">' + opsi(inti.sekolah.map(function (s) { return { v: s.id, l: s.nama }; }), h.sekolah) + '</select></div>' +
             '<div class="isian" style="max-width:220px"><label>Kelas</label><select class="inp" id="f-kl">' + opsi(d.kelas, h.kelas, 'Semua kelas') + '</select></div>' +
             '<div class="isian" style="flex:2"><label>Cari</label><div class="cari">' + ikon('cari') + '<input class="inp" id="f-q" placeholder="Cari nama / NISN..." value="' + esc(h.q) + '"></div></div></div><div id="t-sis"></div>';
@@ -433,8 +434,8 @@
           '<div class="redup kecil">Berlaku s.d. ' + esc(C.tgl(s.kedaluwarsa)) + ' · Bagikan link ini (mis. ke grup WhatsApp guru). Siapa pun yang punya link bisa melihat dan menandai foto sampai tanggal tersebut, tanpa login. Dibuka di ' + d.perangkat + ' perangkat' + (d.terakhirAktif ? ', terakhir aktif ' + esc(C.tglJam(d.terakhirAktif)) : '') + '.</div></div>' +
           '<h2 class="sub-judul">Foto</h2><div class="statistik">' + [['galeri', st.total, 'Total Foto', ''], ['centangLingkar', st.ditandai, 'Foto Ditandai', ''], ['titik', st.belum, 'Foto Belum Ditandai', ''], ['segitiga', st.dilewatiSemua, 'Dilewati Semua', st.dilewatiSemua ? 'kuning' : '']].map(kartuStat).join('') + '</div>' +
           '<h2 class="sub-judul">Siswa</h2><div class="statistik">' + [['siswa', ss.total, 'Total Siswa', ''], ['orangCek', ss.punya, 'Siswa Sudah Ada Foto', ''], ['orang', ss.belum, 'Siswa Belum Ada Foto', ss.belum ? 'merah' : ''], ['salin', ss.ganda, 'Siswa Foto Ganda', ss.ganda ? 'kuning' : '']].map(kartuStat).join('') + '</div>' +
-          '<div class="cocokkan">' + ikon('info', 'k') + '<span><b>' + st.ditandai + ' foto ditandai</b> = ' + ss.punya + ' siswa (1 foto pertama tiap siswa)' + (ss.fotoGanda ? ' + ' + ss.fotoGanda + ' foto tambahan milik ' + ss.ganda + ' siswa yang fotonya lebih dari satu' : '') + (ss.fotoLuar ? ' + ' + ss.fotoLuar + ' foto milik siswa yang sudah dinonaktifkan' : '') + '.' + (ss.ganda ? ' <a href="#/rekap?sesi=' + esc(id) + '&status=ganda">Lihat foto ganda</a>' : '') + '</span></div>' +
-          '<div class="bar-aksi"><button class="tbl" type="button" id="b-pindai">' + ikon('ulang', 'k') + 'Pindai Ulang Folder</button><a class="tbl" href="#/periksa?sesi=' + esc(id) + '">' + ikon('periksa', 'k') + 'Periksa Foto</a>' +
+          (st.kartu ? '<div class="redup kecil" style="margin:-4px 0 10px">' + ikon('qr', 'k') + ' ' + st.kartu + ' foto kartu QR tidak dihitung sebagai foto siswa.</div>' : '') + '<div class="cocokkan">' + ikon('info', 'k') + '<span><b>' + st.ditandai + ' foto ditandai</b> = ' + ss.punya + ' siswa (1 foto pertama tiap siswa)' + (ss.fotoGanda ? ' + ' + ss.fotoGanda + ' foto tambahan milik ' + ss.ganda + ' siswa yang fotonya lebih dari satu' : '') + (ss.fotoLuar ? ' + ' + ss.fotoLuar + ' foto milik siswa yang sudah dinonaktifkan' : '') + '.' + (ss.ganda ? ' <a href="#/rekap?sesi=' + esc(id) + '&status=ganda">Lihat foto ganda</a>' : '') + '</span></div>' +
+          '<div class="bar-aksi"><button class="tbl" type="button" id="b-pindai">' + ikon('ulang', 'k') + 'Pindai Ulang Folder</button><button class="tbl" type="button" id="b-qr">' + ikon('qr', 'k') + 'Pindai Kartu QR</button><a class="tbl" href="#/periksa?sesi=' + esc(id) + '">' + ikon('periksa', 'k') + 'Periksa Foto</a>' +
           '<a class="tbl" href="#/rekap?sesi=' + esc(id) + '">' + ikon('rekap', 'k') + 'Rekap</a><button class="tbl utama" type="button" id="b-ganti">' + ikon('pensil', 'k') + 'Ganti Nama File' + (st.perluGanti ? ' (' + st.perluGanti + ')' : '') + '</button>' +
           (st.diganti ? '<button class="tbl hantu kanan" type="button" id="b-kembali">Kembalikan Nama Asli</button>' : '') + '</div>' +
           '<h2 class="sub-judul">Progres Siswa per Kelas</h2>' + (d.perKelas.length ? '<div class="tabel-bungkus"><table class="tabel tumpuk"><thead><tr><th>Kelas</th><th>Jumlah Siswa</th><th>Sudah Ada Foto</th><th>Belum Ada Foto</th><th style="min-width:200px">Progres</th><th class="aksi">Aksi</th></tr></thead><tbody>' +
@@ -448,6 +449,7 @@
         $$('[data-link]', ctx.el).forEach(function (b) { b.onclick = function () { aksiLink(s, b.getAttribute('data-link'), muatUlang()); }; });
         $('#b-pindai', ctx.el).onclick = function () { var b = this; C.sibuk(b, true); T('sesi.pindai', { id: id }, { sesudah: muatUlang() }).then(function (r) { if (r.baru) siapkanFoto(id); C.toast(r.baru ? r.baru + ' foto baru ditambahkan' : 'Tidak ada foto baru di folder', r.baru ? 'ok' : 'info'); Router.muatUlang(); }, function (er) { C.sibuk(b, false); C.toast(er.message, 'salah'); }); };
         $('#b-ganti', ctx.el).onclick = function () { modalGantiNama(id); };
+        $('#b-qr', ctx.el).onclick = function () { modalPindaiQR(id); };
         var bk = $('#b-kembali', ctx.el); if (bk) bk.onclick = function () { kembalikanNama(id, bk); };
         $('#b-ubah', ctx.el).onclick = function () { formUbahSesi(s); };
         if (ctx.q.baru) ctx.nanti = function () { C.toast('Salin link di atas lalu bagikan ke guru', 'info'); history.replaceState(null, '', '#/sesi/' + id); };
@@ -483,24 +485,39 @@
       $('#gn-mulai', m).disabled = !total;
     }, function (er) { $('#gn-isi', m).innerHTML = '<div class="pesan-salah">' + esc(er.message) + '</div>'; });
     $('#gn-mulai', m).onclick = function () {
-      var b = this, selesai = 0; jalan = true; C.sibuk(b, true); $('#gn-batal', m).disabled = true;
+      var b = this, selesai = 0, gagal = []; jalan = true; C.sibuk(b, true); $('#gn-batal', m).disabled = true;
       var putaran = function () {
         return C.API.panggil('rename.jalan', { sesiId: sesiId }, { diam: true, batasMs: 90000 }).then(function (r) {
-          selesai += r.selesai; var t = Math.max(total, selesai + r.sisa);
+          selesai += r.selesai; gagal = r.gagal || [];
+          var t = Math.max(total, selesai + r.sisa + gagal.length);
           $('#gn-prog', m).textContent = selesai + ' / ' + t + ' file'; $('#gn-bar', m).style.width = Math.round(selesai / Math.max(1, t) * 100) + '%';
           if (r.sisa > 0 && r.selesai > 0) return putaran();
-          if (r.gagal && r.gagal.length) C.toast(r.gagal.length + ' file gagal diganti nama (mungkin sudah dihapus dari folder).', 'peringatan');
         });
       };
-      putaran().then(function () { C.Data.setelahTulis(); C.toast(selesai + ' file berhasil diganti nama', 'ok'); md.tutup(); Router.muatUlang(); },
-        function (er) { C.Data.setelahTulis(); C.sibuk(b, false); $('#gn-batal', m).disabled = false; C.toast('Terhenti: ' + er.message + ' Tekan Mulai lagi untuk melanjutkan.', 'salah'); });
+      putaran().then(function () {
+        C.Data.setelahTulis(); Router.muatUlang();
+        if (!gagal.length) { C.toast(selesai + ' file berhasil diganti nama', 'ok'); md.tutup(); return; }
+        laporGagal(m, selesai, gagal, b);                                 // modal tetap terbuka dengan alasan yang jelas
+      }, function (er) {
+        C.Data.setelahTulis(); C.sibuk(b, false); $('#gn-batal', m).disabled = false;
+        laporGagal(m, selesai, [{ file: '(server)', alasan: er.message }], b);
+      });
     };
+  }
+  /* tampilkan daftar file yang gagal + alasannya, dikelompokkan per alasan */
+  function laporGagal(m, selesai, gagal, btn) {
+    var grup = {}; gagal.forEach(function (g) { (grup[g.alasan] = grup[g.alasan] || []).push(g.file); });
+    var kotak = $('#gn-gagal', m) || (function () { var d = el('<div id="gn-gagal"></div>'); $('#gn-isi', m).prepend(d); return d; })();
+    kotak.innerHTML = '<div class="cocokkan" style="margin:0 0 14px;background:var(--merah-baris);border-color:#F5B5B5;color:var(--merah-tua)">' + ikon('seru', 'k') + '<div><b>' + (selesai ? selesai + ' file berhasil, ' : '') + gagal.length + ' file gagal diganti nama.</b>' +
+      Object.keys(grup).map(function (al) { return '<div style="margin-top:8px">' + esc(al) + '<div class="mono" style="font-size:12.5px;margin-top:4px;color:var(--abu-tua)">' + grup[al].slice(0, 8).map(esc).join(', ') + (grup[al].length > 8 ? ' … +' + (grup[al].length - 8) : '') + '</div></div>'; }).join('') + '</div></div>';
+    C.sibuk(btn, false); btn.textContent = 'Coba Lagi'; $('#gn-batal', m).disabled = false; $('#gn-batal', m).textContent = 'Tutup';
+    $('#gn-isi', m).scrollTop = 0;
   }
   function kembalikanNama(sesiId, btn) {
     C.konfirmasi('Kembalikan semua file di sesi ini ke nama aslinya (mis. IMG_0231.jpg)?', { ya: 'Kembalikan' }).then(function (ya) {
       if (!ya) return; C.sibuk(btn, true); var n = 0;
-      var putaran = function () { return C.API.panggil('rename.kembali', { sesiId: sesiId }, { batasMs: 90000 }).then(function (r) { n += r.selesai; if (r.sisa > 0 && r.selesai > 0) return putaran(); }); };
-      putaran().then(function () { C.Data.setelahTulis(); C.toast(n + ' file dikembalikan ke nama asli', 'ok'); Router.muatUlang(); }, function (er) { C.Data.setelahTulis(); C.sibuk(btn, false); C.toast(er.message, 'salah'); });
+      var gagal = [], putaran = function () { return C.API.panggil('rename.kembali', { sesiId: sesiId }, { batasMs: 90000 }).then(function (r) { n += r.selesai; gagal = r.gagal || []; if (r.sisa > 0 && r.selesai > 0) return putaran(); }); };
+      putaran().then(function () { C.Data.setelahTulis(); if (gagal.length) C.toast(n + ' file dikembalikan, ' + gagal.length + ' gagal: ' + gagal[0].alasan, 'salah'); else C.toast(n + ' file dikembalikan ke nama asli', 'ok'); Router.muatUlang(); }, function (er) { C.Data.setelahTulis(); C.sibuk(btn, false); C.toast(er.message, 'salah'); });
     });
   }
 
@@ -524,12 +541,13 @@
             if (h.status === 'ditandai') return r.status === 'Ditandai';
             if (h.status === 'diganti') return r.status === 'Diganti Nama';
             if (h.status === 'dilewati') return r.dilewatiSemua;
+            if (h.status === 'kartu') return r.status === 'Kartu';
             return true;
           };
           ctx.el.innerHTML = kepala('Periksa Foto', '', '', ' <span class="pil biru" style="vertical-align:middle;height:28px;font-size:13.5px;font-weight:500">' + d.rows.length + ' Foto</span>') +
             '<div class="kartu kartu-filter"><div class="isian"><label>Sesi</label><select class="inp" id="pf-sesi">' + opsi(inti.sesi.map(function (s) { return { v: s.id, l: s.nama + ' · ' + s.sekolah }; }), h.sesi) + '</select></div>' +
             '<div class="isian"><label>Kelas</label><select class="inp" id="pf-kelas">' + opsi(d.kelas.map(function (k) { return { v: k, l: 'Kelas ' + k }; }), h.kelas, 'Semua Kelas') + '</select></div>' +
-            '<div class="isian"><label>Status</label><select class="inp" id="pf-status">' + opsi([{ v: 'belum', l: 'Belum Ditandai' }, { v: 'ditandai', l: 'Ditandai' }, { v: 'diganti', l: 'Diganti Nama' }, { v: 'dilewati', l: 'Dilewati Semua' }], h.status, 'Semua Status') + '</select></div>' +
+            '<div class="isian"><label>Status</label><select class="inp" id="pf-status">' + opsi([{ v: 'belum', l: 'Belum Ditandai' }, { v: 'ditandai', l: 'Ditandai' }, { v: 'diganti', l: 'Diganti Nama' }, { v: 'dilewati', l: 'Dilewati Semua' }, { v: 'kartu', l: 'Foto Kartu QR' }], h.status, 'Semua Status') + '</select></div>' +
             '<button class="tbl" type="button" id="pf-reset" style="height:42px">' + ikon('ulang', 'k') + 'Reset Filter</button></div>' +
             '<div class="periksa"><div id="pf-grid"></div><div class="kartu panel-detail" id="pf-panel"></div></div>';
           var grid = $('#pf-grid', ctx.el), panel = $('#pf-panel', ctx.el);
@@ -689,6 +707,281 @@
         $('#mg-jalan', el_).onclick = function () { migrasi(false, this); };
       });
     } };
+
+  /* =====================================================================
+   * KARTU QR — kartu cetak berisi QR dari NISN, untuk dipotret sebelum
+   * memotret siswa. Pindai QR membaca kartu itu dari foto di browser admin.
+   * Pustaka QR (qrcode-generator MIT, jsQR Apache-2.0) dimuat hanya saat dipakai.
+   * ===================================================================== */
+  var _skrip = {};
+  function muatSkrip(src) {
+    if (!_skrip[src]) _skrip[src] = new Promise(function (ok, gagal) {
+      var s = document.createElement('script'); s.src = src + '?v=1.2.0'; s.onload = ok;
+      s.onerror = function () { delete _skrip[src]; gagal(new Error('Pustaka QR gagal dimuat. Periksa koneksi lalu coba lagi.')); };
+      document.head.appendChild(s);
+    });
+    return _skrip[src];
+  }
+  function isiQR(nisn) { return 'CFS:' + String(nisn || '').toUpperCase(); }
+  function nisnDariQR(teks) {
+    var t = String(teks || '').trim(), m = t.match(/^CFS:(.+)$/i), v = (m ? m[1] : t).trim();
+    if (!m && !/^\d{8,12}$/.test(v)) return '';                 // QR lain (bukan kartu) diabaikan
+    if (/^\d+$/.test(v) && v.length < 10) v = ('0000000000' + v).slice(-10);
+    return v.toUpperCase();
+  }
+  function svgQR(teks) {
+    var q = qrcode(0, 'M');
+    q.addData(teks, /^[0-9A-Z $%*+\-.\/:]+$/.test(teks) ? 'Alphanumeric' : 'Byte'); q.make();
+    var n = q.getModuleCount(), tepi = 2, d = '';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + tepi) + ' ' + (r + tepi) + 'h1v1h-1z';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (n + tepi * 2) + ' ' + (n + tepi * 2) + '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  }
+  function htmlKartu(x, sekolah) {
+    return '<div class="kqr"><div class="kqr-qr">' + svgQR(isiQR(x.nisn)) + '</div><div class="kqr-teks"><div class="kqr-sek">' + esc(sekolah) + '</div>' +
+      '<div class="kqr-nama">' + esc(x.nama) + '</div><div class="kqr-kelas">Kelas ' + esc(x.kelas) + '</div><div class="kqr-nisn">NISN ' + esc(x.nisn) + '</div>' +
+      '<div class="kqr-catatan">Potret kartu ini dari dekat, lalu potret siswanya.</div></div></div>';
+  }
+
+  Halaman.kartu = { judul: 'Kartu QR', menu: 'siswa', muat: function (r) { var sk = (r && r.q && r.q.sekolah) || (HST.kartu || {}).sekolah; return [['inti', {}]].concat(sk ? [['siswa.list', { sekolahId: sk }]] : []); },
+    render: function (ctx) {
+      var h = hst('kartu', { sekolah: '', kelas: '', ukuran: '8' });
+      if (ctx.q.sekolah && ctx.q.sekolah !== h.sekolah) { h.sekolah = ctx.q.sekolah; h.kelas = ''; }
+      if (ctx.q.kelas !== undefined) h.kelas = ctx.q.kelas;
+      ctx.judul('<span class="remah"><a href="#/siswa" class="redup">Siswa</a> ' + ikon('kanan', 'k') + ' <b>Kartu QR</b></span>');
+      return Promise.all([Q('inti'), muatSkrip('js/lib/qrcode.js')]).then(function (a) {
+        var inti = a[0];
+        if (ctx.basi()) return;
+        if (!inti.sekolah.length) { ctx.el.innerHTML = kepala('Kartu QR') + kosong('toga', 'Tambahkan sekolah dan data siswa dulu', '', '<a class="tbl utama" href="#/sekolah">Ke halaman Sekolah</a>'); return; }
+        if (!inti.sekolah.some(function (s) { return s.id === h.sekolah; })) h.sekolah = sekolahUtama(inti).id;
+        return Q('siswa.list', { sekolahId: h.sekolah }).then(function (d) {
+          if (ctx.basi()) return;
+          var sekolah = inti.sekolah.find(function (s) { return s.id === h.sekolah; });
+          var pilihan = function () { return d.rows.filter(function (r) { return r.aktif && (!h.kelas || r.kelas === h.kelas); }); };
+          ctx.el.innerHTML = kepala('Kartu QR Siswa', 'Cetak, gunting, lalu bawa saat memotret. Perlu mendesain kartu sendiri? Tekan <b>Unduh PNG</b>: satu file QR per siswa, nama file sesuai nama siswa. Potret kartu tiap siswa sebelum memotret siswanya, lalu tekan <b>Pindai Kartu QR</b> di Detail Sesi.', '<button class="tbl" type="button" id="kq-png">' + ikon('unduh') + 'Unduh PNG</button><button class="tbl utama" type="button" id="kq-cetak">' + ikon('cetak') + 'Cetak Kartu</button>') +
+            '<div class="kartu kartu-filter"><div class="isian"><label>Sekolah</label><select class="inp" id="kq-sk">' + opsi(inti.sekolah.map(function (s) { return { v: s.id, l: s.nama }; }), h.sekolah) + '</select></div>' +
+            '<div class="isian" style="max-width:220px"><label>Kelas</label><select class="inp" id="kq-kl">' + opsi(d.kelas, h.kelas, 'Semua kelas') + '</select></div>' +
+            '<div class="isian" style="max-width:260px"><label>Ukuran</label><select class="inp" id="kq-uk">' + opsi([{ v: '8', l: '8 kartu per A4' }, { v: '4', l: '4 kartu per A4 (QR lebih besar)' }], h.ukuran) + '</select></div>' +
+            '<div class="isian" style="max-width:240px"><label>Isi file PNG</label><select class="inp" id="kq-isi">' + opsi([{ v: 'qr', l: 'QR saja' }, { v: 'label', l: 'QR + nama, kelas, NISN' }], h.isiPng || 'qr') + '</select></div></div>' +
+            '<div class="redup kecil" id="kq-info" style="margin:-6px 0 12px"></div><div id="kq-pratinjau"></div>';
+          var gambar = function () {
+            var rows = pilihan(), tanpa = rows.filter(function (r) { return !r.nisn; }).length;
+            rows = rows.filter(function (r) { return r.nisn; });
+            $('#kq-info', ctx.el).innerHTML = rows.length + ' kartu · ' + Math.ceil(rows.length / Number(h.ukuran)) + ' lembar A4' + (tanpa ? ' · <span style="color:var(--kuning-tua)">' + tanpa + ' siswa tanpa NISN tidak dibuatkan kartu</span>' : '');
+            $('#kq-cetak', ctx.el).disabled = $('#kq-png', ctx.el).disabled = !rows.length;
+            $('#kq-pratinjau', ctx.el).innerHTML = rows.length ? '<div class="kqr-pratinjau uk' + h.ukuran + '">' + rows.slice(0, 24).map(function (x) { return htmlKartu(x, sekolah.nama); }).join('') + '</div>' +
+              (rows.length > 24 ? '<div class="redup kecil" style="margin-top:10px">Pratinjau menampilkan 24 kartu pertama. Semua ' + rows.length + ' kartu ikut dicetak.</div>' : '')
+              : kosong('siswa', 'Tidak ada siswa aktif', 'Impor data siswa (NISN, Nama, Kelas) dulu.', '<a class="tbl utama" href="#/siswa?sekolah=' + esc(h.sekolah) + '">Ke halaman Siswa</a>');
+          };
+          gambar();
+          $('#kq-sk', ctx.el).onchange = function () { h.sekolah = this.value; h.kelas = ''; location.hash = '#/kartu?sekolah=' + h.sekolah; };
+          $('#kq-kl', ctx.el).onchange = function () { h.kelas = this.value; gambar(); };
+          $('#kq-uk', ctx.el).onchange = function () { h.ukuran = this.value; gambar(); };
+          $('#kq-isi', ctx.el).onchange = function () { h.isiPng = this.value; };
+          $('#kq-png', ctx.el).onclick = function () { unduhPNG(pilihan().filter(function (r) { return r.nisn; }), sekolah.nama, h.kelas, (h.isiPng || 'qr') === 'label', this); };
+          $('#kq-cetak', ctx.el).onclick = function () { cetakKartu(pilihan().filter(function (r) { return r.nisn; }), sekolah.nama, h.ukuran); };
+        });
+      });
+    } };
+  function cetakKartu(rows, sekolah, ukuran) {
+    var per = Number(ukuran), lembar = [], area = document.getElementById('cetak-area');
+    for (var i = 0; i < rows.length; i += per) lembar.push('<div class="kqr-lembar uk' + per + '">' + rows.slice(i, i + per).map(function (x) { return htmlKartu(x, sekolah); }).join('') + '</div>');
+    if (!area) { area = document.createElement('div'); area.id = 'cetak-area'; document.body.appendChild(area); }
+    area.innerHTML = lembar.join('');
+    document.documentElement.classList.add('mencetak');
+    var selesai = function () { document.documentElement.classList.remove('mencetak'); area.innerHTML = ''; window.removeEventListener('afterprint', selesai); };
+    window.addEventListener('afterprint', selesai);
+    setTimeout(function () { window.print(); setTimeout(function () { if (!window.matchMedia || !window.matchMedia('print').matches) selesai(); }, 1500); }, 60);
+  }
+
+  /* ---------- unduh PNG QR per siswa (dibungkus satu ZIP, nama file = nama siswa) */
+  var CRC_T = null;
+  function crc32(u8) {
+    if (!CRC_T) { CRC_T = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c >>> 0; } }
+    var x = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) x = CRC_T[(x ^ u8[i]) & 0xFF] ^ (x >>> 8); return (x ^ 0xFFFFFFFF) >>> 0;
+  }
+  function buatZip(berkas) {                                     // ZIP tanpa kompresi (PNG sudah terkompresi), nama file UTF-8
+    var enc = new TextEncoder(), bagian = [], pusat = [], posisi = 0, d = new Date();
+    var waktu = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), tgl = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    berkas.forEach(function (b) {
+      var nm = enc.encode(b.nama), crc = crc32(b.data), n = b.data.length;
+      var h = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, waktu, 2], [12, tgl, 2], [14, crc, 4], [18, n, 4], [22, n, 4], [26, nm.length, 2], [28, 0, 2]].forEach(function (f) { f[2] === 4 ? h.setUint32(f[0], f[1], true) : h.setUint16(f[0], f[1], true); });
+      var c = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, waktu, 2], [14, tgl, 2], [16, crc, 4], [20, n, 4], [24, n, 4], [28, nm.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, posisi, 4]].forEach(function (f) { f[2] === 4 ? c.setUint32(f[0], f[1], true) : c.setUint16(f[0], f[1], true); });
+      bagian.push(h.buffer, nm, b.data); pusat.push(c.buffer, nm); posisi += 30 + nm.length + n;
+    });
+    var ukPusat = pusat.reduce(function (s, x) { return s + x.byteLength; }, 0), e = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, berkas.length, 2], [10, berkas.length, 2], [12, ukPusat, 4], [16, posisi, 4], [20, 0, 2]].forEach(function (f) { f[2] === 4 ? e.setUint32(f[0], f[1], true) : e.setUint16(f[0], f[1], true); });
+    return new Blob(bagian.concat(pusat, [e.buffer]), { type: 'application/zip' });
+  }
+  function namaFileAman(s) { return String(s || '').replace(/[\\\/:*?"<>|#%&{}$!'`@+=~^\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Tanpa Nama'; }
+  function pngQR(x, sekolah, label) {
+    var q = qrcode(0, 'M'), t = isiQR(x.nisn); q.addData(t, /^[0-9A-Z $%*+\-.\/:]+$/.test(t) ? 'Alphanumeric' : 'Byte'); q.make();
+    var n = q.getModuleCount(), tepi = 4, sel = Math.floor(1000 / (n + tepi * 2)), sisi = sel * (n + tepi * 2), bawah = label ? Math.round(sisi * 0.3) : 0;
+    var cv = document.createElement('canvas'); cv.width = sisi; cv.height = sisi + bawah;
+    var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.fillStyle = '#000';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) cx.fillRect((c + tepi) * sel, (r + tepi) * sel, sel, sel);
+    if (label) {
+      cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; var tengah = sisi / 2, y = sisi - sel;
+      var tulis = function (teks, px, tebal, warna) { cx.font = (tebal ? '700 ' : '400 ') + px + 'px "Plus Jakarta Sans", Arial, sans-serif'; while (cx.measureText(teks).width > sisi * 0.92 && px > 14) { px -= 2; cx.font = (tebal ? '700 ' : '400 ') + px + 'px "Plus Jakarta Sans", Arial, sans-serif'; } cx.fillStyle = warna; y += px * 1.25; cx.fillText(teks, tengah, y); };
+      tulis(x.nama, 56, true, '#000'); tulis('Kelas ' + x.kelas + ' · NISN ' + x.nisn, 34, false, '#333'); tulis(sekolah, 26, false, '#666');
+    }
+    return new Promise(function (ok) { cv.toBlob(function (b) { b.arrayBuffer().then(function (a) { ok(new Uint8Array(a)); }); }, 'image/png'); });
+  }
+  function unduhPNG(rows, sekolah, kelas, label, btn) {
+    if (!rows.length) return;
+    var perKelas = !kelas && rows.some(function (r) { return r.kelas !== rows[0].kelas; }), dipakai = {}, berkas = [];
+    var namaUnik = function (x) {
+      var dasar = namaFileAman(x.nama), folder = perKelas ? namaFileAman('Kelas ' + x.kelas) + '/' : '', nm = folder + dasar;
+      if (dipakai[nm.toLowerCase()]) nm = folder + dasar + ' - ' + namaFileAman(x.nisn);        // nama kembar: tambahkan NISN
+      dipakai[nm.toLowerCase()] = 1; return nm + '.png';
+    };
+    C.sibuk(btn, true);
+    rows.reduce(function (p, x, i) {
+      return p.then(function () { return pngQR(x, sekolah, label).then(function (data) { berkas.push({ nama: namaUnik(x), data: data }); if (i % 20 === 19) return C.jeda(0); }); });
+    }, Promise.resolve()).then(function () {
+      var a = document.createElement('a'), url = URL.createObjectURL(buatZip(berkas));
+      a.href = url; a.download = namaFileAman('QR ' + sekolah + (kelas ? ' Kelas ' + kelas : '')) + '.zip';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      C.sibuk(btn, false); C.toast(berkas.length + ' file PNG diunduh dalam satu ZIP', 'ok');
+    }, function (er) { C.sibuk(btn, false); C.toast('Gagal membuat PNG: ' + er.message, 'salah'); });
+  }
+
+  /* ---------- baca QR dari satu gambar (data URL) */
+  function bacaQR(src) {
+    return new Promise(function (ok) {
+      var img = new Image();
+      img.onload = function () {
+        var coba = function (skala) {
+          var w = Math.max(1, Math.round(img.naturalWidth * skala)), hh = Math.max(1, Math.round(img.naturalHeight * skala));
+          var cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+          var cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, w, hh);
+          var r = jsQR(cx.getImageData(0, 0, w, hh).data, w, hh, { inversionAttempts: 'attemptBoth' });
+          return r && r.data ? r.data : '';
+        };
+        try { ok(coba(1) || (img.naturalWidth > 700 ? coba(0.5) : '')); } catch (e) { ok(''); }
+      };
+      img.onerror = function () { ok(''); };
+      img.src = src;
+    });
+  }
+
+  function modalPindaiQR(sesiId) {
+    var md = C.modal({ judul: 'Pindai Kartu QR', lebar: true, tetap: true, tanpaFokus: true, isi: '<div id="pq-isi"></div>', kaki: '<div id="pq-kaki" style="display:contents"></div>', saatTutup: function () { batal = true; } });
+    var m = md.el, isi = $('#pq-isi', m), kaki = $('#pq-kaki', m), batal = false, rencana = null;
+    var langkahAwal = function () {
+      isi.innerHTML = '<div style="display:grid;gap:14px"><div class="redup">Aplikasi membaca QR pada foto berurutan sesuai nama file, lalu menandai foto <b>yang belum ditandai</b>. Tanda yang sudah dibuat orang tidak diubah.</div>' +
+        '<label class="opsi-qr"><input type="radio" name="pq-mode" value="terpisah" checked><span><b>Kartu dipotret terpisah sebelum siswa</b> (disarankan)<br><span class="redup kecil">Foto kartu tidak dihitung sebagai foto siswa. Foto-foto sesudahnya, sampai kartu berikutnya, ditandai dengan nama di kartu.</span></span></label>' +
+        '<label class="opsi-qr"><input type="radio" name="pq-mode" value="langsung"><span><b>Siswa memegang kartu di fotonya</b><br><span class="redup kecil">Hanya foto yang QR-nya terbaca yang ditandai. Pakai ukuran 4 kartu per A4 dan centang pindai teliti.</span></span></label>' +
+        '<label class="cek"><input type="checkbox" id="pq-teliti"> Pindai teliti untuk foto yang QR-nya belum terbaca (gambar lebih besar, lebih lambat)</label></div>';
+      kaki.innerHTML = '<button class="tbl" type="button" data-tutup>Batal</button><button class="tbl utama" type="button" id="pq-mulai">' + ikon('qr', 'k') + 'Mulai Pindai</button>';
+      $('#pq-mulai', kaki).onclick = function () { mulai($('input[name="pq-mode"]:checked', m).value, $('#pq-teliti', m).checked); };
+    };
+    var kemajuan = function (teks, n, total) {
+      isi.innerHTML = '<div style="display:grid;gap:10px;padding:8px 0"><div class="progres-baris" style="margin:0"><span>' + esc(teks) + '</span><b>' + n + ' / ' + total + '</b></div><div class="batang tebal" style="margin:0"><i style="width:' + (total ? Math.round(n / total * 100) : 0) + '%"></i></div><div class="redup kecil">Jangan tutup halaman ini. Foto dibaca di perangkat ini, tidak ada yang diubah sebelum Anda menekan Terapkan.</div></div>';
+    };
+    var mulai = function (mode, teliti) {
+      batal = false;
+      kaki.innerHTML = '<button class="tbl" type="button" id="pq-henti">Hentikan</button>';
+      $('#pq-henti', kaki).onclick = function () { md.tutup(); };
+      kemajuan('Menyiapkan…', 0, 0);
+      Promise.all([C.Data.ambil('foto.list', { sesiId: sesiId }, { paksa: true }), muatSkrip('js/lib/jsQR.js')]).then(function (a) {
+        var d = a[0], baca = d.rows.filter(function (r) { return r.status !== 'Kartu'; }), hasil = {}, total = baca.length, n = 0;
+        var tahap = function (ids, uk, per, label) {
+          var i = 0;
+          var lanjut = function () {
+            if (batal || i >= ids.length) return Promise.resolve();
+            var paket = ids.slice(i, i + per); i += per;
+            var ambil = uk === 'qr' ? C.API.panggil('foto.gambar', { ids: paket, uk: 'qr' }, { diam: true, batasMs: 90000 }).catch(function () { return {}; }) : C.Gambar.ambil(paket, 'besar');
+            return ambil.then(function (g) {
+              return paket.reduce(function (p, id) { return p.then(function () { if (!g[id] || batal) return; return bacaQR(g[id]).then(function (t) { if (t) hasil[id] = t; }); }); }, Promise.resolve());
+            }).then(function () { n += paket.length; if (!batal) kemajuan(label, Math.min(n, totalTahap), totalTahap); return C.jeda(0).then(lanjut); });
+          };
+          var totalTahap = ids.length; n = 0; kemajuan(label, 0, totalTahap);
+          return lanjut();
+        };
+        return tahap(baca.map(function (r) { return r.id; }), 'besar', 12, 'Membaca QR pada foto').then(function () {
+          if (batal || !teliti) return;
+          var sisa = baca.filter(function (r) { return !hasil[r.id] && (mode === 'langsung' ? r.status === 'Belum' : true); }).map(function (r) { return r.id; });
+          return tahap(sisa, 'qr', 4, 'Pindai teliti (gambar besar)');
+        }).then(function () { if (!batal) tampilkanRencana(d, hasil, mode); });
+      }).catch(function (er) { if (!batal) { C.toast(er.message, 'salah'); langkahAwal(); } });
+    };
+    var tampilkanRencana = function (d, hasil, mode) {
+      var peta = {}, perId = {}; d.siswa.forEach(function (x) { peta[String(x.nisn).toUpperCase()] = x; perId[x.id] = x; });
+      var baris = [], cur = null, nIkut = 0;
+      d.rows.forEach(function (r) {
+        var b = { r: r, jenis: '', siswa: null, pilih: false };
+        if (r.status === 'Kartu') { cur = perId[r.siswaId] || null; nIkut = 0; b.jenis = 'kartuLama'; b.siswa = cur; baris.push(b); return; }
+        var teks = hasil[r.id], nisn = teks ? nisnDariQR(teks) : '', s = nisn ? peta[nisn] : null;
+        if (teks && !nisn) teks = '';                              // QR asing: anggap tidak ada QR
+        if (nisn && !s) { b.jenis = 'asing'; b.nisn = nisn; if (mode === 'terpisah') { cur = null; nIkut = 0; } }
+        else if (s) {
+          if (mode === 'terpisah') { cur = s; nIkut = 0; b.jenis = r.status === 'Belum' ? 'kartu' : 'sudahKartu'; }
+          else b.jenis = r.status === 'Belum' ? 'langsung' : 'sudah';
+          b.siswa = s;
+        } else if (r.status !== 'Belum') b.jenis = 'sudah';
+        else if (mode === 'terpisah' && cur) { b.jenis = 'ikut'; b.siswa = cur; nIkut++; b.ke = nIkut; }
+        else b.jenis = mode === 'terpisah' ? 'tanpaKartu' : 'tanpaQR';
+        b.pilih = b.jenis === 'kartu' || b.jenis === 'langsung' || b.jenis === 'ikut';
+        baris.push(b);
+      });
+      rencana = { baris: baris, mode: mode };
+      var hitung = function (j) { return baris.filter(function (b) { return b.jenis === j; }).length; };
+      var nKartu = hitung('kartu') + hitung('sudahKartu') + hitung('kartuLama'), nTanda = hitung('ikut') + hitung('langsung');
+      var banyak = {}; baris.forEach(function (b) { if (b.jenis === 'ikut' && b.ke > 6) banyak[b.siswa.id] = 1; });
+      var label = function (b) {
+        var nm = b.siswa ? '<b>' + esc(b.siswa.nama) + '</b> <span class="redup">· ' + esc(b.siswa.kelas) + '</span>' : '';
+        switch (b.jenis) {
+          case 'kartu': return '<span class="pil ungu">Kartu</span> ' + nm;
+          case 'kartuLama': return '<span class="pil ungu">Kartu (sudah tercatat)</span> ' + nm;
+          case 'sudahKartu': return '<span class="pil kuning">Kartu, tapi foto ini sudah ditandai: ' + esc(b.r.nama || '') + '</span> ' + nm;
+          case 'ikut': return ikon('panah', 'k') + ' ' + nm + (banyak[b.siswa.id] && b.ke > 6 ? ' <span class="pil kuning">foto ke-' + b.ke + ' setelah kartu, periksa</span>' : '');
+          case 'langsung': return '<span class="pil biru">QR di foto</span> ' + nm;
+          case 'asing': return '<span class="pil merah">NISN ' + esc(b.nisn) + ' tidak ada di data siswa</span>';
+          case 'sudah': return '<span class="redup">Sudah ditandai: ' + esc(b.r.nama || '—') + ' (tidak diubah)</span>';
+          case 'tanpaKartu': return '<span class="redup">Belum ada kartu sebelum foto ini</span>';
+          default: return '<span class="redup">QR tidak terbaca</span>';
+        }
+      };
+      isi.innerHTML = '<div class="ringkas-qr">' +
+        '<span class="pil ungu">' + nKartu + ' kartu terbaca</span><span class="pil biru">' + nTanda + ' foto akan ditandai</span>' +
+        (hitung('tanpaKartu') + hitung('tanpaQR') ? '<span class="pil abu">' + (hitung('tanpaKartu') + hitung('tanpaQR')) + ' foto tanpa QR</span>' : '') +
+        (hitung('asing') ? '<span class="pil merah">' + hitung('asing') + ' NISN tidak dikenal</span>' : '') +
+        (Object.keys(banyak).length ? '<span class="pil kuning">' + Object.keys(banyak).length + ' kartu diikuti lebih dari 6 foto</span>' : '') + '</div>' +
+        '<div class="redup kecil" style="margin:8px 0">Hilangkan centang pada foto yang keliru. Foto tanpa centang tetap bisa ditandai lewat link atau Periksa Foto.</div>' +
+        '<div class="daftar-qr" id="pq-daftar">' + baris.map(function (b, i) {
+          var bisa = b.jenis === 'kartu' || b.jenis === 'ikut' || b.jenis === 'langsung';
+          return '<label class="baris-qr' + (b.jenis === 'kartu' || b.jenis === 'kartuLama' ? ' kartu-awal' : '') + '"><input type="checkbox" data-i="' + i + '"' + (b.pilih ? ' checked' : '') + (bisa ? '' : ' disabled') + '>' +
+            '<img data-foto="' + esc(b.r.id) + '" alt=""><span class="mono nama-file">' + esc(b.r.namaBaru || b.r.namaAsli) + '</span><span class="hasil">' + label(b) + '</span></label>';
+        }).join('') + '</div>';
+      C.Gambar.pantau($('#pq-daftar', m), 'kecil');
+      var jumlah = function () { return baris.filter(function (b) { return b.pilih; }).length; };
+      kaki.innerHTML = '<button class="tbl" type="button" id="pq-ulang">' + ikon('ulang', 'k') + 'Pindai Ulang</button><button class="tbl" type="button" data-tutup>Tutup</button><button class="tbl utama" type="button" id="pq-terapkan">' + ikon('centang', 'k') + '<span>Terapkan</span></button>';
+      var tb = $('#pq-terapkan', kaki), segarTombol = function () {
+        var k = baris.filter(function (b) { return b.pilih && b.jenis === 'kartu'; }).length, j = jumlah() - k;
+        $('span', tb).textContent = j || k ? 'Terapkan (' + j + ' foto' + (k ? ' + ' + k + ' kartu' : '') + ')' : 'Terapkan'; tb.disabled = !(j || k);
+      };
+      segarTombol();
+      $('#pq-daftar', m).addEventListener('change', function (e) { var c = e.target.closest('[data-i]'); if (!c) return; baris[+c.getAttribute('data-i')].pilih = c.checked; segarTombol(); });
+      $('#pq-ulang', kaki).onclick = langkahAwal;
+      tb.onclick = function () {
+        var kartu = [], tanda = [];
+        baris.forEach(function (b) {
+          if (!b.pilih) return;
+          if (b.jenis === 'kartu') kartu.push({ fotoId: b.r.id, siswaId: b.siswa.id });
+          else tanda.push({ fotoId: b.r.id, siswaId: b.siswa.id, cara: b.jenis === 'langsung' ? 'langsung' : 'ikut' });
+        });
+        C.sibuk(tb, true);
+        T('foto.qr', { sesiId: sesiId, kartu: kartu, tanda: tanda }, { sesudah: [['sesi.detail', { id: sesiId }], ['inti', {}]] }).then(function (r) {
+          md.tutup();
+          C.toast(r.ditandai + ' foto ditandai' + (r.kartu ? ', ' + r.kartu + ' foto kartu dicatat' : '') + (r.dilewati ? '. ' + r.dilewati + ' foto dilewati karena baru saja ditandai orang lain' : ''), 'ok');
+          Router.muatUlang();
+        }, function (er) { C.sibuk(tb, false); C.toast(er.message, 'salah'); });
+      };
+    };
+    langkahAwal();
+  }
 
   window.CFS.Admin = { mulai: mulai };
 })();

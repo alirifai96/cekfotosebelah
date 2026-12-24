@@ -7,7 +7,7 @@
   'use strict';
   var C = window.CFS, ikon = C.ikon, esc = C.esc, $ = C.$, $$ = C.$$, el = C.el;
 
-  var S = { s: '', pid: '', kelas: '', nama: '', sesi: null, siswa: [], punya: {}, antrean: [], sisa: 0, saya: [],
+  var S = { s: '', pid: '', kelas: '', nama: '', sesi: null, siswa: [], siswaLain: [], mode: 'kelas', punya: {}, antrean: [], sisa: 0, saya: [],
     dilihat: 0, pilih: null, q: '', pending: 0, rantai: Promise.resolve(), selesai: {}, aksiSejakSegar: 0, segarTerakhir: 0, pilihSaya: null };
   var root, KUNCI;
 
@@ -33,7 +33,7 @@
 
   function terimaData(d) {
     Object.keys(d.gambar || {}).forEach(function (id) { if (d.gambar[id]) C.Gambar._simpan(C.Gambar.kunci(id, 'besar'), d.gambar[id]); });
-    S.sesi = d.sesi; S.pid = d.pid; S.kelas = d.kelas; S.nama = d.nama; S.siswa = d.siswa; S.punya = d.punya || {}; S.saya = d.saya || [];
+    S.sesi = d.sesi; S.pid = d.pid; S.kelas = d.kelas; S.nama = d.nama; S.siswa = d.siswa; S.siswaLain = d.siswaLain || []; S.punya = d.punya || {}; S.saya = d.saya || [];
     S.antrean = d.antrean.filter(function (id) { return !S.selesai[id]; }); S.sisa = d.sisa; S.segarTerakhir = Date.now(); S.aksiSejakSegar = 0;
     C.simpanan.set(KUNCI, { pid: S.pid, kelas: S.kelas, nama: S.nama });
     tampil();
@@ -47,7 +47,7 @@
       var lokal = {}; S.antrean.forEach(function (id) { lokal[id] = 1; });
       var sekarang = S.antrean[0];
       S.antrean = S.antrean.filter(function (id) { return server[id]; }).concat(d.antrean.filter(function (id) { return !lokal[id] && !S.selesai[id]; }));
-      S.sisa = d.sisa; S.siswa = d.siswa;
+      S.sisa = d.sisa; S.siswa = d.siswa; S.siswaLain = d.siswaLain || [];
       if (!S.pending) { S.punya = d.punya || {}; S.saya = d.saya || []; }
       if (!location.hash) { if (S.antrean[0] !== sekarang) { if (sekarang) toastDalam('Foto tadi sudah ditandai wali kelas lain', 'info'); tampil(); } else perbaruiProgres(); }
     }, function (er) { if (er.code === 'LINK_INVALID') layarTidakBerlaku(); });
@@ -112,20 +112,26 @@
         '<div class="batang"><i id="t-batang"></i></div><div class="kecil" id="t-progres"></div></div>' +
         '<div class="panggung"><div class="bingkai" id="t-bingkai"><div class="sk" id="t-sk"></div><img id="t-img" alt="Foto siswa"><span class="chip" id="t-chip"></span>' +
         '<button class="zoom" id="t-zoom" type="button" aria-label="Perbesar foto">' + ikon('zoom') + '</button></div></div>' +
-        '<div class="lembar"><div class="cari">' + ikon('cari') + '<input class="inp" id="t-cari" placeholder="Ketik nama siswa..." autocomplete="off" enterkeyhint="search"></div>' +
+        '<div class="lembar"><div class="segmen" role="tablist"><button type="button" data-mode="kelas" id="t-mode-kelas"></button><button type="button" data-mode="semua">Semua kelas</button></div>' +
+        '<div class="cari">' + ikon('cari') + '<input class="inp" id="t-cari" placeholder="Ketik nama siswa..." autocomplete="off" enterkeyhint="search"></div>' +
         '<div class="daftar-nama" id="t-daftar" role="listbox" aria-label="Daftar siswa"></div>' +
         '<button class="tautan" type="button" id="t-catat-btn">+ Tambah catatan</button><div class="catatan-lipat" id="t-catat"><input class="inp" id="t-catatan" placeholder="Contoh: mata tertutup, perlu foto ulang" maxlength="200"></div>' +
         '<div class="dua-tombol"><button class="tbl besar" id="t-lewati" type="button">Lewati</button><button class="tbl utama besar" id="t-simpan" type="button">Simpan</button></div></div></div>';
       $('#t-kelas').onclick = function () { location.hash = '#kelas'; };
       $('#t-menu').onclick = bukaMenu;
-      $('#t-cari').addEventListener('input', function () { S.q = this.value; gambarDaftar(); });
-      $('#t-daftar').addEventListener('click', function (e) { var b = e.target.closest('[data-id]'); if (!b) return; S.pilih = b.getAttribute('data-id'); gambarDaftar(); });
+      $('#t-cari').addEventListener('input', function () { S.q = this.value; gambarDaftar(); $('#t-daftar').scrollTop = 0; });
+      $('#t-daftar').addEventListener('click', function (e) {
+        if (e.target.closest('[data-ke-semua]')) { gantiMode('semua'); return; }
+        var b = e.target.closest('[data-id]'); if (!b) return; S.pilih = b.getAttribute('data-id'); gambarDaftar();
+      });
+      $$('.segmen [data-mode]').forEach(function (b) { b.onclick = function () { gantiMode(b.getAttribute('data-mode')); }; });
       $('#t-catat-btn').onclick = function () { $('#t-catat').classList.toggle('buka'); if ($('#t-catat').classList.contains('buka')) $('#t-catatan').focus(); };
       $('#t-lewati').onclick = lewati;
       $('#t-simpan').onclick = simpan;
       $('#t-zoom').onclick = function () { var src = $('#t-img').src; if (!src) return; var z = el('<div class="lapis-zoom"><img alt=""><button type="button" aria-label="Tutup">' + ikon('silang', 'b') + '</button></div>'); $('img', z).src = src; z.onclick = function () { z.remove(); }; document.body.appendChild(z); };
     }
     $('#t-kelas span').textContent = 'Kelas ' + S.kelas;
+    $('#t-mode-kelas').textContent = 'Kelas ' + S.kelas;
     perbaruiProgres(); gambarFoto(); gambarDaftar();
   }
   function perbaruiProgres() {
@@ -152,13 +158,30 @@
     C.Gambar.ambil(S.antrean.slice(1, 5), 'besar');                     // ambil 4 foto berikutnya lebih dulu
     perbaruiProgres();
   }
+  /* semua siswa sekolah: kelas sendiri dulu, lalu kelas lain (untuk membantu menandai) */
+  function semuaSiswa() { return S.siswa.map(function (x) { return { id: x.id, nama: x.nama, nisn: x.nisn, kelas: S.kelas }; }).concat(S.siswaLain); }
+  function cariSiswa(id) { return semuaSiswa().find(function (x) { return x.id === id; }); }
+  function gantiMode(m) {
+    S.mode = m;
+    $$('.segmen [data-mode]').forEach(function (b) { b.classList.toggle('aktif', b.getAttribute('data-mode') === m); b.setAttribute('aria-selected', b.getAttribute('data-mode') === m); });
+    $('#t-cari').placeholder = m === 'semua' ? 'Ketik nama siswa kelas mana pun...' : 'Ketik nama siswa...';
+    gambarDaftar(); $('#t-daftar').scrollTop = 0;
+  }
   function gambarDaftar() {
     var w = $('#t-daftar'); if (!w) return;
-    var q = S.q.trim(), daftar = S.siswa.filter(function (x) { return !q || C.cocok(x.nama, q) || x.nisn.indexOf(q) > -1; });
-    if (!daftar.length) { w.innerHTML = '<div class="kosong" style="padding:18px">Tidak ada siswa bernama "' + esc(q) + '" di kelas ' + esc(S.kelas) + '.</div>'; return; }
+    $$('.segmen [data-mode]').forEach(function (b) { b.classList.toggle('aktif', b.getAttribute('data-mode') === S.mode); });
+    var q = S.q.trim(), sumber = S.mode === 'semua' ? semuaSiswa() : semuaSiswa().slice(0, S.siswa.length);
+    var daftar = sumber.filter(function (x) { return !q || C.cocok(x.nama, q) || x.nisn.indexOf(q) > -1 || (S.mode === 'semua' && C.cocok(x.kelas, q)); });
+    if (S.mode === 'semua' && !q) daftar = daftar.slice(0, 200);
+    if (!daftar.length) {
+      w.innerHTML = '<div class="kosong" style="padding:18px">Tidak ada siswa bernama "' + esc(q) + '"' + (S.mode === 'kelas' ? ' di kelas ' + esc(S.kelas) + '.' + (S.siswaLain.length ? '<button class="tbl kecil" type="button" data-ke-semua>' + ikon('cari', 'k') + 'Cari di semua kelas</button>' : '') : '.') + '</div>';
+      return;
+    }
+    var kelasLalu = '';
     w.innerHTML = daftar.map(function (x) {
-      var n = S.punya[x.id] || 0;
-      return '<button type="button" role="option" class="nama-baris' + (S.pilih === x.id ? ' pilih' : '') + '" data-id="' + esc(x.id) + '" aria-selected="' + (S.pilih === x.id) + '"><span class="n"><b>' + esc(x.nama) + '</b><small>NISN …' + esc(x.nisn.slice(-4)) + '</small></span>' +
+      var n = S.punya[x.id] || 0, lain = x.kelas !== S.kelas, judul = '';
+      if (S.mode === 'semua' && x.kelas !== kelasLalu) { kelasLalu = x.kelas; judul = '<div class="judul-kelas">Kelas ' + esc(x.kelas) + (lain ? '' : ' · kelas Anda') + '</div>'; }
+      return judul + '<button type="button" role="option" class="nama-baris' + (S.pilih === x.id ? ' pilih' : '') + '" data-id="' + esc(x.id) + '" aria-selected="' + (S.pilih === x.id) + '"><span class="n"><b>' + esc(x.nama) + '</b><small>' + (lain ? 'Kelas ' + esc(x.kelas) + ' · ' : '') + 'NISN …' + esc(x.nisn.slice(-4)) + '</small></span>' +
         (n ? '<span class="pil">✓ sudah ada foto</span>' : '') + ikon('centangLingkar', 'cek') + '</button>';
     }).join('');
   }
@@ -191,18 +214,19 @@
     var c = $('#t-cari'); if (c) c.value = '';
     var ct = $('#t-catatan'); if (ct) { ct.value = ''; $('#t-catat').classList.remove('buka'); }
     if (!S.antrean.length) return tampil();
-    gambarFoto(); gambarDaftar();
+    gambarFoto(); gambarDaftar(); var dn = $('#t-daftar'); if (dn) dn.scrollTop = 0;
   }
   function simpan() {
     var fotoId = S.antrean[0], siswaId = S.pilih;
     if (!fotoId) return;
     if (!siswaId) { toastDalam('Pilih nama siswa dulu, atau tekan Lewati', 'info'); return; }
-    var x = S.siswa.find(function (y) { return y.id === siswaId; }), catatan = ($('#t-catatan') || {}).value || '';
+    var x = cariSiswa(siswaId), catatan = ($('#t-catatan') || {}).value || '';
     var lanjut = function () {
       S.punya[siswaId] = (S.punya[siswaId] || 0) + 1;
       var tanda = { fotoId: fotoId, siswaId: siswaId, nama: x.nama, status: 'Ditandai', catatan: catatan };
       S.saya.unshift(tanda);
       majuKeBerikut(fotoId);
+      if (x.kelas !== S.kelas) toastDalam('Ditandai untuk kelas ' + x.kelas + ' · terima kasih sudah membantu', 'ok');
       tulis('wali.tandai', { fotoId: fotoId, siswaId: siswaId, catatan: catatan }, function (er) {
         S.punya[siswaId] = Math.max(0, (S.punya[siswaId] || 1) - 1);
         S.saya = S.saya.filter(function (t) { return t !== tanda; });
@@ -256,15 +280,15 @@
     root.appendChild(l);
     var inp = $('#ganti-cari', l), saran = $('.saran', l);
     var gambarSaran = function () {
-      var q = inp.value.trim(), d = S.siswa.filter(function (x) { return !q || C.cocok(x.nama, q) || x.nisn.indexOf(q) > -1; }).slice(0, 30);
+      var q = inp.value.trim(), d = semuaSiswa().filter(function (x) { return !q || C.cocok(x.nama, q) || x.nisn.indexOf(q) > -1; }).slice(0, 40);
       saran.hidden = false; saran.style.top = 'auto'; saran.style.bottom = 'calc(100% + 4px)';
-      saran.innerHTML = d.length ? d.map(function (x) { return '<button type="button" data-id="' + esc(x.id) + '"' + (x.id === pilihan ? ' class="aktif"' : '') + '><span>' + esc(x.nama) + '</span><small class="redup">…' + esc(x.nisn.slice(-4)) + '</small></button>'; }).join('') : '<div class="kosong" style="padding:14px">Tidak ditemukan</div>';
+      saran.innerHTML = d.length ? d.map(function (x) { return '<button type="button" data-id="' + esc(x.id) + '"' + (x.id === pilihan ? ' class="aktif"' : '') + '><span>' + esc(x.nama) + '</span><small class="redup">' + esc(x.kelas) + ' · …' + esc(x.nisn.slice(-4)) + '</small></button>'; }).join('') : '<div class="kosong" style="padding:14px">Tidak ditemukan</div>';
     };
     inp.addEventListener('focus', gambarSaran); inp.addEventListener('input', gambarSaran);
-    saran.onclick = function (e) { var b = e.target.closest('[data-id]'); if (!b) return; pilihan = b.getAttribute('data-id'); var x = S.siswa.find(function (y) { return y.id === pilihan; }); inp.value = x.nama; saran.hidden = true; };
+    saran.onclick = function (e) { var b = e.target.closest('[data-id]'); if (!b) return; pilihan = b.getAttribute('data-id'); var x = cariSiswa(pilihan); inp.value = x.nama; saran.hidden = true; };
     $('#smp', l).onclick = function () {
       if (pilihan === t.siswaId) { l.remove(); return; }
-      var btn = this, x = S.siswa.find(function (y) { return y.id === pilihan; }); C.sibuk(btn, true);
+      var btn = this, x = cariSiswa(pilihan); C.sibuk(btn, true);
       C.T('wali.ubah', { s: S.s, pid: S.pid, fotoId: t.fotoId, siswaId: pilihan }, { tanpaTandai: true }).then(function () {
         S.punya[t.siswaId] = Math.max(0, (S.punya[t.siswaId] || 1) - 1); S.punya[pilihan] = (S.punya[pilihan] || 0) + 1;
         t.siswaId = pilihan; t.nama = x.nama; l.remove(); C.toast('Nama diganti menjadi ' + x.nama, 'ok'); layarSaya();

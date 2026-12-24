@@ -67,8 +67,8 @@
       var lokal = {}; S.antrean.forEach(function (id) { lokal[id] = 1; });
       var sekarang = S.antrean[0];
       S.antrean = S.antrean.filter(function (id) { return server[id]; }).concat(d.antrean.filter(function (id) { return !lokal[id] && !S.selesai[id]; }));
-      S.sisa = d.sisa; S.siswa = d.siswa;
-      if (!S.pending) { S.punya = d.punya || {}; S.saya = d.saya || []; }
+      S.siswa = d.siswa;
+      if (!S.pending) { S.sisa = d.sisa; S.punya = d.punya || {}; S.saya = d.saya || []; }
       simpanCuplikan();
       if (!location.hash) { if (S.antrean[0] !== sekarang) { if (sekarang) toastDalam('Foto tadi sudah ditandai orang lain', 'info'); tampil(); } else perbaruiProgres(); }
     }, function (er) { if (er.code === 'LINK_INVALID') layarTidakBerlaku(); else if (er.code === 'PENANDA') gabung(); });
@@ -168,8 +168,9 @@
     e.stopPropagation();
     var ada = $('.menu-kebab'); if (ada) { ada.remove(); return; }
     var m = el('<div class="menu-kebab"><button type="button" data-h="#saya">' + ikon('galeri') + 'Tanda Saya <span class="angka-pil" style="margin-left:auto">' + S.saya.length + '</span></button>' +
-      '<button type="button" data-h="#belum">' + ikon('siswa') + 'Belum Ada Foto <span class="angka-pil merah" style="margin-left:auto">' + (S.siswa.length - jumlahPunya()) + '</span></button></div>');
-    m.onclick = function (ev) { var b = ev.target.closest('[data-h]'); if (b) { m.remove(); location.hash = b.getAttribute('data-h'); } };
+      '<button type="button" data-h="#belum">' + ikon('siswa') + 'Belum Ada Foto <span class="angka-pil merah" style="margin-left:auto">' + (S.siswa.length - jumlahPunya()) + '</span></button>' +
+      (jumlahDilewati() ? '<button type="button" data-ulang>' + ikon('ulang') + 'Tinjau Foto Dilewati <span class="angka-pil" style="margin-left:auto">' + jumlahDilewati() + '</span></button>' : '') + '</div>');
+    m.onclick = function (ev) { var b = ev.target.closest('[data-h]'); if (b) { m.remove(); location.hash = b.getAttribute('data-h'); } var u = ev.target.closest('[data-ulang]'); if (u) { m.remove(); ulangLewati(u); } };
     $('#layar-tandai').appendChild(m);
     setTimeout(function () { document.addEventListener('click', function tutup() { m.remove(); document.removeEventListener('click', tutup); }); }, 0);
   }
@@ -203,13 +204,13 @@
     var lanjut = function () {
       S.punya[siswaId] = (S.punya[siswaId] || 0) + 1;
       var tanda = { fotoId: fotoId, siswaId: siswaId, nama: x.nama, kelas: x.kelas, status: 'Ditandai', catatan: catatan };
-      S.saya.unshift(tanda);
+      S.saya.unshift(tanda); S.sisa = Math.max(0, (S.sisa || 0) - 1);
       majuKeBerikut(fotoId);
       tulis('penanda.tandai', { fotoId: fotoId, siswaId: siswaId, catatan: catatan }, function (er) {
         S.punya[siswaId] = Math.max(0, (S.punya[siswaId] || 1) - 1);
         S.saya = S.saya.filter(function (t) { return t !== tanda; });
         if (er.code === 'SUDAH_DITANDAI') { toastDalam('Foto ini baru saja ditandai orang lain', 'info'); perbaruiProgres(); return; }
-        delete S.selesai[fotoId]; S.antrean.unshift(fotoId); S.dilihat = Math.max(0, S.dilihat - 1);
+        delete S.selesai[fotoId]; S.antrean.unshift(fotoId); S.dilihat = Math.max(0, S.dilihat - 1); S.sisa++;
         C.toast('Gagal menyimpan tanda: ' + er.message + ' Foto dikembalikan.', 'salah'); tampil();
       });
     };
@@ -275,7 +276,7 @@
       C.T('penanda.batal', { s: S.s, pid: S.pid, fotoId: t.fotoId }, { tanpaTandai: true }).then(function () {
         S.punya[t.siswaId] = Math.max(0, (S.punya[t.siswaId] || 1) - 1);
         S.saya = S.saya.filter(function (x) { return x !== t; });
-        delete S.selesai[t.fotoId]; S.antrean.unshift(t.fotoId);
+        delete S.selesai[t.fotoId]; S.antrean.unshift(t.fotoId); S.sisa++;
         l.remove(); C.toast('Tanda dibatalkan. Foto kembali ke antrean.', 'ok'); layarSaya();
       }, function (er) { C.sibuk(btn, false); C.toast(er.message, 'salah'); });
     };
@@ -301,14 +302,46 @@
     var bc = $('#b-cari'); if (bc) bc.addEventListener('input', function () { gambar(this.value); });
     $('#kb').onclick = keTandai; $('#kb2').onclick = keTandai;
   }
+  /* foto yang masih belum ditandai tetapi tersembunyi karena pernah dilewati di HP ini */
+  function jumlahDilewati() { return Math.max(0, (S.sisa || 0) - S.antrean.length); }
+  function ulangLewati(btn) {
+    C.sibuk(btn, true);
+    S.rantai.then(function () {
+      return C.T('penanda.ulangLewati', { s: S.s, pid: S.pid }, { lengkap: true, tanpaTandai: true, sesudah: [['penanda.data', { s: S.s, pid: S.pid, gambar: 2 }]] });
+    }).then(function (res) {
+      var d = res.sesudah && res.sesudah[0];
+      if (!d || !d.ok) throw new C.ApiError((d && d.error || {}).code, (d && d.error || {}).message || 'Gagal memuat ulang.');
+      S.selesai = {}; S.dilihat = 0;
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      terimaData(d.data);
+      C.toast(res.data.kembali ? res.data.kembali + ' foto yang dilewati ditampilkan lagi' : 'Tidak ada foto yang perlu ditinjau lagi', res.data.kembali ? 'ok' : 'info');
+    }).catch(function (er) { C.sibuk(btn, false); C.toast(er.message, 'salah'); });
+  }
   function layarSelesai() {
-    var belum = S.siswa.length - jumlahPunya();
+    var belum = S.siswa.length - jumlahPunya(), lewat = jumlahDilewati();
     root.innerHTML = '<div class="status-layar"><div class="kartu-status"><div class="lingkar-besar" style="background:var(--hijau-muda);color:var(--hijau)">' + ikon('centang', 'xl') + '</div><div class="redup">Selesai</div>' +
-      '<h2>Semua foto sudah Anda periksa 🎉</h2><div class="redup" style="font-size:16px;margin-bottom:14px">' + (belum ? belum + ' siswa belum punya foto' : 'Semua siswa sudah punya foto') + '</div>' +
-      '<button class="tbl utama besar" type="button" data-h="#belum">Lihat Daftar</button><button class="tbl besar" type="button" data-h="#saya">Tanda Saya</button>' +
+      '<h2>Semua foto sudah Anda periksa 🎉</h2><div class="redup" style="font-size:16px">' + (belum ? belum + ' siswa belum punya foto' : 'Semua siswa sudah punya foto') + '</div>' +
+      '<div id="info-lewat" style="width:100%;margin:6px 0 8px">' + infoLewat(lewat) + '</div>' +
+      '<button class="tbl ' + (lewat ? '' : 'utama ') + 'besar" type="button" data-h="#belum">Lihat Daftar</button><button class="tbl besar" type="button" data-h="#saya">Tanda Saya</button>' +
       '<button class="tautan" type="button" id="cek-baru" style="justify-self:center;margin-top:6px">' + ikon('ulang', 'k') + ' Periksa foto baru</button></div></div>';
-    root.onclick = function (e) { var b = e.target.closest('[data-h]'); if (b) location.hash = b.getAttribute('data-h'); };
+    root.onclick = function (e) {
+      var b = e.target.closest('[data-h]'); if (b) location.hash = b.getAttribute('data-h');
+      var u = e.target.closest('#ulang-lewat'); if (u) ulangLewati(u);
+    };
     $('#cek-baru').onclick = function () { var b = this; C.sibuk(b, true); S.rantai.then(function () { return C.API.panggil('penanda.data', { s: S.s, pid: S.pid, gambar: 2 }); }).then(function (d) { terimaData(d); if (!S.antrean.length) C.toast('Belum ada foto baru untuk diperiksa', 'info'); }, function (er) { C.sibuk(b, false); C.toast(er.message, 'salah'); }); };
+    /* pastikan angkanya terbaru dari server (setelah semua simpanan selesai) */
+    S.rantai.then(function () { return C.API.panggil('penanda.data', { s: S.s, pid: S.pid }, { diam: true }); }).then(function (d) {
+      if (!S.pending) { S.sisa = d.sisa; S.punya = d.punya || {}; S.saya = d.saya || []; }
+      var baru = d.antrean.filter(function (id) { return !S.selesai[id]; });
+      if (location.hash || !$('#info-lewat')) return;
+      if (baru.length) { S.antrean = baru; return tampil(); }
+      $('#info-lewat').innerHTML = infoLewat(jumlahDilewati());
+    }, function () { });
+  }
+  function infoLewat(n) {
+    if (!n) return '';
+    return '<div class="toast-dalam" style="position:static;animation:none;text-align:left">' + ikon('info') + '<span><b>' + n + ' foto belum ditandai</b> karena pernah Anda lewati di HP ini. Foto itu tidak muncul lagi sampai ditinjau ulang.</span></div>' +
+      '<button class="tbl utama besar penuh" type="button" id="ulang-lewat" style="margin-top:10px">' + ikon('ulang', 'k') + 'Tinjau Lagi ' + n + ' Foto yang Dilewati</button>';
   }
   function layarTidakBerlaku() {
     C.simpanan.del(KUNCI); C.simpanan.del(KUNCI + '_data');
